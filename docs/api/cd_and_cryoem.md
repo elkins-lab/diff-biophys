@@ -4,6 +4,12 @@
 
 ## Circular Dichroism — CD Matrix Method
 
+!!! warning "Experimental"
+    CD spectra from `simulate_cd_matrix` are not physically meaningful yet. The coupling
+    between chromophores is far too strong, and an exciton-coupled pair does not give the
+    expected +/− couplet. Do not compare the output with measured spectra or refine
+    against it.
+
 `diff_biophys.cd.kernels` implements the **DeVoe coupled-oscillator (matrix) model**
 for simulating circular dichroism spectra from atomic positions.
 

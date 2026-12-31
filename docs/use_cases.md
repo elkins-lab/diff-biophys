@@ -293,10 +293,10 @@ def rdc_loss(coords):
     vecs = get_NH_unit_vectors(coords)           # (N, 3)
 
     # Differentiable SVD tensor fit (no manual tensor guessing)
-    S = fit_saupe_tensor(vecs, D_exp, d_max=21.7)
+    S = fit_saupe_tensor(vecs, D_exp, d_max=21700.0)
 
     # Back-calculate RDCs from the freshly fitted tensor
-    D_calc = calculate_rdc_from_tensor(vecs, S, d_max=21.7)
+    D_calc = calculate_rdc_from_tensor(vecs, S, d_max=21700.0)
 
     # Q-factor as the optimisation target
     return calculate_q_factor(D_calc, D_exp)
@@ -325,6 +325,12 @@ harder to identify which chromophores (amide groups) are responsible for deviati
 from a target CD signature.
 
 ### How DiffBiophys Solves It
+
+!!! warning "Experimental"
+    CD spectra from `simulate_cd_matrix` are not physically meaningful yet. The coupling
+    between chromophores is far too strong, and an exciton-coupled pair does not give the
+    expected +/− couplet. Do not compare the output with measured spectra or refine
+    against it.
 
 `simulate_cd_matrix` implements the coupled-oscillator (DeVoe matrix) theory of CD
 in JAX: it computes the full dipole–dipole interaction matrix between amide chromophores
@@ -430,11 +436,11 @@ def composite_loss(coords):
 
     # 3. RDCs: bond orientation
     vecs = get_NH_unit_vectors(coords)
-    S = fit_saupe_tensor(vecs, D_exp, d_max=21.7)
-    D_calc = calculate_rdc_from_tensor(vecs, S, d_max=21.7)
+    S = fit_saupe_tensor(vecs, D_exp, d_max=21700.0)
+    D_calc = calculate_rdc_from_tensor(vecs, S, d_max=21700.0)
     chi2_rdc = calculate_q_factor(D_calc, D_exp)
 
-    # 4. CD: helical content
+    # 4. CD: helical content (experimental: not yet suitable for real data)
     theta_calc = simulate_cd_matrix(
         get_amide_positions(coords), get_dipole_dirs(coords), wl_cd
     )

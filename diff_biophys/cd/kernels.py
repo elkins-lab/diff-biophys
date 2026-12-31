@@ -1,3 +1,5 @@
+import warnings
+
 import jax
 import jax.numpy as jnp
 
@@ -11,7 +13,13 @@ def simulate_cd_matrix(
     lambda_0: float = 190.0,
 ) -> jnp.ndarray:
     """
-    Matrix-Method CD Simulation (DeVoe Theory).
+    Matrix-Method CD Simulation (DeVoe Theory). **Experimental.**
+
+    .. warning::
+        The spectra are not physically meaningful yet: the coupling between
+        chromophores is far too strong, and an exciton-coupled pair does not give
+        the expected +/- couplet. Do not compare the output with measured spectra
+        or use it as a refinement target. A ``UserWarning`` is issued on use.
 
     Implements the coupled-oscillator model for transition dipole coupling.
     Calculates the interaction matrix and solves for the complex polarizability
@@ -28,6 +36,12 @@ def simulate_cd_matrix(
     Returns:
         Molar ellipticity [θ] in deg cm^2 / dmol (M,).
     """
+    warnings.warn(
+        "simulate_cd_matrix is experimental: its spectra are not physically meaningful yet "
+        "and should not be compared with measured CD data.",
+        UserWarning,
+        stacklevel=2,
+    )
     n_chromophores = peptide_positions.shape[0]
 
     # 1. Compute dipole-dipole interaction matrix V_ij

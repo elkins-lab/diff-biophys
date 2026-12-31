@@ -14,6 +14,14 @@ RING_INTENSITIES = {
     "HIP": 0.5,
 }
 
+# Ring-current scaling (ppm·Å³), consistent with synth-nmr. Converts the geometric term
+# (1 − 3cos²θ) / r³ into ppm. Literature values for protons range from 8 to 15.
+RING_B_FACTOR_H = 11.0
+RING_B_FACTOR_C = 2.0
+
+# Maximum ¹⁵N–¹H dipolar coupling in Hz, for r(NH) = 1.04 Å
+D_MAX_NH = 21700.0
+
 # Try to pull from synth-nmr if installed
 try:
     import synth_nmr.chemical_shifts as sc

@@ -5,14 +5,14 @@ against the Fraser et al. (1978) analytical expectation.
 Fraser, R.D.B., MacRae, T.P. & Suzuki, E. (1978) J. Appl. Cryst. 11, 693-694.
 
 The standard form (used in CRYSOL/ATSAS) is:
-    f_eff(q) = f_vac(q) - rho_sol * V * exp(-(q * r_eff)^2 / (4*pi))
+    f_eff(q) = f_vac(q) - rho_sol * V * exp(-(q * width)^2 / (4*pi))
 
-where r_eff = (3*V / (4*pi))^(1/3) is the hard-sphere equivalent radius.
+where width = V^(1/3). It is not the radius of a sphere of volume V.
 
 Key diagnostics for a single isolated atom:
   - q -> 0 limit:   f_eff -> f_vac - rho_sol * V  (maximum contrast)
   - q -> inf limit: f_eff -> f_vac                (Gaussian decays fully)
-  - 1/e decay point: q* = sqrt(4*pi) / r_eff
+  - 1/e decay point: q* = sqrt(4*pi) / width
 """
 
 import jax.numpy as jnp
@@ -62,14 +62,14 @@ def test_excluded_volume_high_q_limit() -> None:
     At high q, the excluded-volume Gaussian -> 0, so f_eff -> f_vac.
     The scattering intensity should approach the vacuum value.
 
-    q_star = sqrt(4*pi) / r_eff ~ 2.25 A^-1 for carbon.
+    q_star = sqrt(4*pi) / width ~ 1.39 A^-1 for carbon.
     At q = 5 * q_star the Gaussian term is exp(-25) ~ 1.4e-11 (negligible).
     """
     f_vac_val = 6.0
     V = 16.44
     rho_sol = 0.334
-    r_eff = (3.0 * V / (4.0 * np.pi)) ** (1.0 / 3.0)
-    q_star = np.sqrt(4.0 * np.pi) / r_eff
+    width = V ** (1.0 / 3.0)
+    q_star = np.sqrt(4.0 * np.pi) / width
     q_high = 5.0 * q_star  # Gaussian is exp(-25) ~ machine-zero here
 
     coords = jnp.array([[0.0, 0.0, 0.0]])
@@ -97,8 +97,8 @@ def test_excluded_volume_1e_decay_point() -> None:
     """
     Verify the analytical 1/e decay point of the excluded-volume Gaussian.
 
-    The Fraser formula exp(-(q*r_eff)^2 / (4*pi)) equals 1/e when:
-        q* = sqrt(4*pi) / r_eff
+    The Fraser formula exp(-(q*width)^2 / (4*pi)) equals 1/e when:
+        q* = sqrt(4*pi) / width
 
     At q*, the EV correction is rho_sol * V / e, so:
         f_eff(q*) = f_vac - rho_sol * V * exp(-1)
@@ -108,8 +108,8 @@ def test_excluded_volume_1e_decay_point() -> None:
     f_vac_val = 6.0  # Carbon
     V = 16.44
     rho_sol = 0.334
-    r_eff = (3.0 * V / (4.0 * np.pi)) ** (1.0 / 3.0)
-    q_star = np.sqrt(4.0 * np.pi) / r_eff
+    width = V ** (1.0 / 3.0)
+    q_star = np.sqrt(4.0 * np.pi) / width
 
     coords = jnp.array([[0.0, 0.0, 0.0]])
     f_vac = jnp.array([[f_vac_val]])
@@ -142,18 +142,18 @@ def test_excluded_volume_1e_decay_point() -> None:
 def test_excluded_volume_decay_is_gaussian() -> None:
     """
     Verify that the excluded-volume correction decays as a Gaussian in q,
-    i.e. that ln(ev_term) vs q^2 is linear with slope = -(r_eff^2 / (4*pi)).
+    i.e. that ln(ev_term) vs q^2 is linear with slope = -(width^2 / (4*pi)).
 
     For a single atom at the origin the Debye self-term gives:
         I_sol(q) = f_eff(q)^2
-        f_eff(q) = f_vac - rho_sol * V * exp(-(q*r_eff)^2 / (4*pi))
-        ev_term(q) = f_vac - f_eff(q) = rho_sol * V * exp(-(q*r_eff)^2 / (4*pi))
-        ln(ev_term / (rho_sol * V)) = -(r_eff^2 / (4*pi)) * q^2
+        f_eff(q) = f_vac - rho_sol * V * exp(-(q*width)^2 / (4*pi))
+        ev_term(q) = f_vac - f_eff(q) = rho_sol * V * exp(-(q*width)^2 / (4*pi))
+        ln(ev_term / (rho_sol * V)) = -(width^2 / (4*pi)) * q^2
     """
     f_vac_val = 6.0  # Carbon (large enough that f_eff stays positive)
     V = 16.44
     rho_sol = 0.334
-    r_eff = (3.0 * V / (4.0 * np.pi)) ** (1.0 / 3.0)
+    width = V ** (1.0 / 3.0)
 
     q_values = jnp.linspace(0.01, 1.5, 150)
     coords = jnp.array([[0.0, 0.0, 0.0]])
@@ -174,7 +174,7 @@ def test_excluded_volume_decay_is_gaussian() -> None:
 
     slope, intercept = np.polyfit(q2_fit, ln_ev_fit, 1)
 
-    expected_slope = -(r_eff**2) / (4.0 * np.pi)
+    expected_slope = -(width**2) / (4.0 * np.pi)
     np.testing.assert_allclose(
         slope,
         expected_slope,
@@ -182,7 +182,7 @@ def test_excluded_volume_decay_is_gaussian() -> None:
         err_msg=(
             f"Fraser Gaussian slope: measured {slope:.5f}, "
             f"expected {expected_slope:.5f}  "
-            f"(r_eff={r_eff:.3f} A, denominator=4*pi={4 * np.pi:.4f}). "
+            f"(width={width:.3f} A, denominator=4*pi={4 * np.pi:.4f}). "
             "A wrong denominator (e.g. 2 or 4*pi^2) would shift the slope."
         ),
     )
@@ -194,7 +194,7 @@ def test_excluded_volume_decay_is_gaussian() -> None:
     )
     print(
         f"OK Fraser EV Gaussian: slope={slope:.5f} (expected {expected_slope:.5f}), "
-        f"r_eff={r_eff:.3f} A, intercept={intercept:.4f}"
+        f"width={width:.3f} A, intercept={intercept:.4f}"
     )
 
 

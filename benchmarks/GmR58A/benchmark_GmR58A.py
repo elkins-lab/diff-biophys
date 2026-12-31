@@ -52,6 +52,7 @@ from parse_nmrstar import load_bmrb_rdcs, load_bmrb_shifts
 # diff-biophys imports
 from diff_biophys.geometry.nerf import chain_nerf
 from diff_biophys.nmr.chemical_shifts import predict_ca_shifts
+from diff_biophys.nmr.constants import D_MAX_NH
 from diff_biophys.nmr.rdc import (
     calculate_q_factor,
     calculate_rdc_from_tensor,
@@ -238,8 +239,8 @@ def make_rdc_loss(
 
     def loss_fn(coords: jnp.ndarray) -> jnp.ndarray:
         nh = get_nh_vectors(coords)[idx_jax]
-        tensor = fit_saupe_tensor(nh, exp_jax, d_max=21.7)
-        calc = calculate_rdc_from_tensor(nh, tensor, d_max=21.7)
+        tensor = fit_saupe_tensor(nh, exp_jax, d_max=D_MAX_NH)
+        calc = calculate_rdc_from_tensor(nh, tensor, d_max=D_MAX_NH)
         return calculate_q_factor(calc, exp_jax)  # type: ignore[no-any-return,return-value]
 
     print(

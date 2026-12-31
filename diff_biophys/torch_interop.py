@@ -15,8 +15,10 @@ def jax_to_torch(jax_fn: Callable) -> Callable:
     Wrap a JAX function in a PyTorch autograd.Function to allow seamless interoperability
     between PyTorch deep learning models and JAX biophysics kernels.
 
-    The wrapper uses DLPack to perform zero-copy memory transfers between the
-    PyTorch and JAX tensor representations on the GPU.
+    The wrapper uses DLPack to share memory between PyTorch and JAX without copying.
+    Tensors that are not contiguous (such as slices with a step, or the expanded
+    gradients that ``.sum()`` and ``.mean()`` produce) are copied first, because JAX
+    cannot import them.
     """
     if not HAS_TORCH:
         raise ImportError(
@@ -27,7 +29,7 @@ def jax_to_torch(jax_fn: Callable) -> Callable:
         @staticmethod
         def forward(ctx: Any, *args: torch.Tensor) -> torch.Tensor:
             # Convert PyTorch tensors to JAX arrays via DLPack natively
-            jax_args = [jax.dlpack.from_dlpack(x.detach()) for x in args]
+            jax_args = [jax.dlpack.from_dlpack(x.detach().contiguous()) for x in args]
 
             # Compute the forward pass and its VJP (Vector-Jacobian Product) function
             y, vjp_fn = jax.vjp(jax_fn, *jax_args)
@@ -39,7 +41,7 @@ def jax_to_torch(jax_fn: Callable) -> Callable:
         @staticmethod
         def backward(ctx: Any, grad_output: torch.Tensor) -> tuple[torch.Tensor, ...]:
             # Convert PyTorch gradient to JAX array
-            jax_grad_output = jax.dlpack.from_dlpack(grad_output)
+            jax_grad_output = jax.dlpack.from_dlpack(grad_output.contiguous())
 
             # Compute the backward pass
             jax_grads = ctx.vjp_fn(jax_grad_output)

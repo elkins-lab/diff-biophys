@@ -3,7 +3,7 @@
 The `diff_biophys.saxs` subpackage implements differentiable small-angle X-ray
 scattering kernels.  The core function `debye_saxs` computes the full
 $O(N^2)$ pairwise Debye sum, GPU-accelerated via JAX `vmap`, with an
-optional excluded-volume hydration shell correction.
+optional excluded-volume correction.
 
 ---
 
@@ -17,10 +17,9 @@ $$I(q) = \sum_i \sum_j f_i(q)\, f_j(q)\, \frac{\sin(q r_{ij})}{q r_{ij}}$$
 where $q$ is the momentum transfer (Å⁻¹), $r_{ij}$ is the pairwise
 inter-atomic distance, and $f_i(q)$ are atomic form factors.
 
-**Hydration shell correction** (Fraser et al. 1978): a solvent layer
-surrounding the protein contributes excess scattering density.  The
-correction subtracts a bulk-solvent term scaled by the excluded volume
-of each atom.
+**Excluded-volume correction** (Fraser et al. 1978): each atom displaces
+bulk solvent, so the correction subtracts a solvent term scaled by the
+excluded volume of that atom.  The hydration shell is not modelled.
 
 **Gradient meaning:** $\partial I(q) / \partial \mathbf{r}_i$ reveals which
 atom, if displaced, would most change the scattering intensity at

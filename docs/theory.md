@@ -434,12 +434,13 @@ $$
 where the prefactor $D_{\max}$ is the maximum possible dipolar coupling:
 
 $$
-D_{\max} = -\frac{\mu_0}{4\pi}\frac{\gamma_I \gamma_S \hbar}{r_{IS}^3}
+D_{\max} = -\frac{\mu_0}{4\pi}\frac{\gamma_I \gamma_S \hbar}{\pi\, r_{IS}^3}
 $$
 
 with $\gamma_I, \gamma_S$ the gyromagnetic ratios of the two nuclei and $r_{IS}$ the
 internuclear distance (fixed for covalent bonds). For the backbone $^1\mathrm{H}$–$^{15}\mathrm{N}$
-bond ($r_{NH} = 1.04$ Å), $D_{\max} \approx -21.7$ kHz.
+bond ($r_{NH} = 1.04$ Å), $D_{\max} \approx +21.7$ kHz (the $^{15}\mathrm{N}$
+gyromagnetic ratio is negative).
 
 ### The Magic Angle
 
