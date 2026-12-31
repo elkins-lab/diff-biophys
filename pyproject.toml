@@ -24,6 +24,8 @@ dependencies = [
     "jax",
     "jaxlib",
     "numpy",
+    # Older versions can overwrite arrays still in use on Python 3.14 (numpy/numpy#28681)
+    "numpy>=2.3.2; python_version >= '3.14'",
     "biotite",
 ]
 

@@ -126,7 +126,7 @@ def calculate_rdc(bond_vectors: jnp.ndarray, da: float, r: float) -> jnp.ndarray
     axial = 3.0 * z**2 - 1.0
     rhombic = 1.5 * r * (x**2 - y**2)
 
-    return da * (axial + rhombic)
+    return cast(jnp.ndarray, da * (axial + rhombic))
 
 
 # ---------------------------------------------------------------------------
