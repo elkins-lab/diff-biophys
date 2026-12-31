@@ -71,43 +71,107 @@ def load_pdb_model(path: Path | str, model_id: int = 1) -> struc.AtomArray:
 # ---------------------------------------------------------------------------
 
 
-def get_backbone_coords(struct: struc.AtomArray) -> jnp.ndarray:
+def _backbone_atom_indices(
+    struct: struc.AtomArray, chain_id: str | None
+) -> list[tuple[int, int | None, int | None]]:
+    """Locate the CA, N and C atoms of each amino-acid residue.
+
+    Returns one ``(ca, n, c)`` tuple of atom indices per residue, with ``None`` for a
+    missing N or C. Chains keep their order in the file, and residues are sorted by
+    residue ID and insertion code within each chain.
+    """
+    chain_ids = np.asarray(struct.chain_id)
+    if chain_id is not None and chain_id not in chain_ids:
+        available = ", ".join(repr(str(c)) for c in dict.fromkeys(chain_ids))
+        raise ValueError(f"Chain {chain_id!r} not found. Available chains: {available}.")
+
+    chain_order = {c: i for i, c in enumerate(dict.fromkeys(chain_ids))}
+    is_amino_acid = struc.filter_amino_acids(struct)
+
+    residues: dict[tuple[int, int, str], dict[str, int]] = {}
+    for i in np.flatnonzero(np.isin(struct.atom_name, ["N", "CA", "C"])):
+        # A calcium ion is also named "CA"; both its element and residue name are "CA".
+        if struct.element[i] == "CA" or struct.res_name[i] == "CA":
+            continue
+        if chain_id is not None and chain_ids[i] != chain_id:
+            continue
+        key = (chain_order[chain_ids[i]], int(struct.res_id[i]), str(struct.ins_code[i]))
+        atoms = residues.setdefault(key, {})
+        name = str(struct.atom_name[i])
+        if name in atoms:
+            raise ValueError(
+                f"Residue {struct.res_name[i]} {struct.res_id[i]} in chain "
+                f"{str(chain_ids[i])!r} has more than one {name} atom. "
+                "Keep a single model and a single alternate location."
+            )
+        atoms[name] = int(i)
+
+    # Skip ligands and caps that happen to have an atom named N, CA or C
+    return [
+        (atoms["CA"], atoms.get("N"), atoms.get("C"))
+        for _, atoms in sorted(residues.items())
+        if "CA" in atoms and (len(atoms) == 3 or is_amino_acid[atoms["CA"]])
+    ]
+
+
+def get_backbone_coords(struct: struc.AtomArray, chain_id: str | None = None) -> jnp.ndarray:
     """Extract N–CA–C backbone coordinates from a biotite ``AtomArray``.
 
-    Atoms are sorted into strict N–CA–C order within each residue so the
-    output is safe to pass to :func:`compute_dihedrals` and :func:`chain_nerf`.
+    Atoms are in strict N–CA–C order within each residue, and residues match those of
+    :func:`get_residue_info`. Ions and ligands are ignored.
+
+    With several chains, each chain is kept together, in file order. Functions that
+    follow the chain (:func:`compute_phi_psi`, :func:`compute_dihedrals` and
+    ``nh_bond_vectors``) would treat the end of one chain as bonded to the start of
+    the next, so pass ``chain_id`` before using them.
 
     Args:
         struct: Full-atom ``AtomArray`` (or a backbone subset).
+        chain_id: Chain to extract. ``None`` (default) extracts all chains.
 
     Returns:
         jnp.ndarray: ``(3 × N_residues, 3)`` coordinates in Å, dtype float32.
+
+    Raises:
+        ValueError: If ``chain_id`` is not in the structure, or a residue lacks its
+            N or C atom or has a duplicate.
     """
-    mask = np.isin(struct.atom_name, ["N", "CA", "C"])
-    backbone = struct[mask]  # type: ignore[index]
-    order = {"N": 0, "CA": 1, "C": 2}
-    sort_key = np.array([order[a] for a in backbone.atom_name])
-    res_ids = backbone.res_id
-    idx = np.lexsort((sort_key, res_ids))
-    return cast(jnp.ndarray, jnp.array(backbone.coord[idx], dtype=jnp.float32))
+    order: list[int] = []
+    for ca, n, c in _backbone_atom_indices(struct, chain_id):
+        if n is None or c is None:
+            raise ValueError(
+                f"Residue {struct.res_name[ca]} {struct.res_id[ca]} in chain "
+                f"{str(struct.chain_id[ca])!r} has no {'N' if n is None else 'C'} atom. "
+                "Remove or rebuild incomplete residues first."
+            )
+        order += [n, ca, c]
+    return cast(jnp.ndarray, jnp.array(struct.coord[np.array(order, dtype=int)], dtype=jnp.float32))
 
 
-def get_residue_info(struct: struc.AtomArray) -> tuple[np.ndarray, np.ndarray]:
+def get_residue_info(
+    struct: struc.AtomArray, chain_id: str | None = None
+) -> tuple[np.ndarray, np.ndarray]:
     """Return residue IDs and three-letter names from a structure.
 
-    Selects one entry per residue via CA atoms.
+    Selects one entry per amino-acid residue via its CA atom, in the same order as
+    :func:`get_backbone_coords`. Residue IDs can repeat between chains, so pass
+    ``chain_id`` before matching them to experimental data.
 
     Args:
         struct: ``AtomArray`` (any atom set; CA atoms are used).
+        chain_id: Chain to use. ``None`` (default) uses all chains.
 
     Returns:
         Tuple ``(res_ids, res_names)`` where both are 1-D numpy arrays of
-        length ``N_residues``.  ``res_ids`` is int32; ``res_names`` is object
-        (str).
+        length ``N_residues``.  ``res_ids`` is an integer array; ``res_names``
+        is an array of str.
+
+    Raises:
+        ValueError: If ``chain_id`` is not in the structure, or a residue has a
+            duplicate backbone atom.
     """
-    ca_mask = struct.atom_name == "CA"
-    ca_atoms = struct[ca_mask]
-    return ca_atoms.res_id, ca_atoms.res_name
+    ca = np.array([ca for ca, _, _ in _backbone_atom_indices(struct, chain_id)], dtype=int)
+    return struct.res_id[ca], struct.res_name[ca]
 
 
 # ---------------------------------------------------------------------------

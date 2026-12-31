@@ -3,6 +3,7 @@
 
 from pathlib import Path
 
+import biotite.structure as struc
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -180,3 +181,100 @@ def test_phi_psi_builder_roundtrip():
         np.array(phi_out[1:-1]), np.array(phi_in[1:-1]), atol=np.deg2rad(1.0)
     )
     np.testing.assert_allclose(np.array(psi_out[:-1]), np.array(psi_in[:-1]), atol=np.deg2rad(1.0))
+
+
+# ---------------------------------------------------------------------------
+# Chain and residue selection
+# ---------------------------------------------------------------------------
+
+
+def _atom(name, res_id, chain="A", res_name="ALA", x=0.0, element=None, ins_code="", hetero=False):
+    return struc.Atom(
+        [x, 0.0, 0.0],
+        atom_name=name,
+        res_id=res_id,
+        chain_id=chain,
+        res_name=res_name,
+        element=element or name[0],
+        ins_code=ins_code,
+        hetero=hetero,
+    )
+
+
+def _residue(res_id, x, **kwargs):
+    return [_atom(name, res_id, x=x + i, **kwargs) for i, name in enumerate(("N", "CA", "C"))]
+
+
+def _homodimer():
+    """Two chains with the same residue numbers; x increases along the file."""
+    atoms = []
+    for c, chain in enumerate("AB"):
+        for r in range(3):
+            atoms += _residue(r + 1, 100 * c + 3 * r, chain=chain)
+    return atoms
+
+
+def test_chains_are_not_interleaved(tmp_path):
+    from biotite.structure.io.pdb import PDBFile
+
+    pdb = PDBFile()
+    pdb.set_structure(struc.array(_homodimer()))
+    pdb.write(str(tmp_path / "dimer.pdb"))
+    struct = load_pdb_model(tmp_path / "dimer.pdb")
+
+    x = np.array(get_backbone_coords(struct))[:, 0]
+    np.testing.assert_allclose(x, np.r_[np.arange(9), 100 + np.arange(9)])
+    np.testing.assert_array_equal(get_residue_info(struct)[0], [1, 2, 3, 1, 2, 3])
+
+
+def test_select_one_chain():
+    struct = struc.array(_homodimer())
+    x = np.array(get_backbone_coords(struct, chain_id="B"))[:, 0]
+    np.testing.assert_allclose(x, 100 + np.arange(9))
+    np.testing.assert_array_equal(get_residue_info(struct, chain_id="B")[0], [1, 2, 3])
+    for fn in (get_backbone_coords, get_residue_info):
+        with pytest.raises(ValueError, match="Available chains: 'A', 'B'"):
+            fn(struct, chain_id="C")
+
+
+def test_ions_and_ligands_are_ignored():
+    struct = struc.array(
+        _residue(1, 0)
+        + _residue(2, 3)
+        + [
+            _atom("CA", 201, res_name="CA", element="CA", x=50, hetero=True),
+            _atom("C", 202, res_name="ACT", x=60, hetero=True),
+        ]
+    )
+    np.testing.assert_allclose(np.array(get_backbone_coords(struct))[:, 0], np.arange(6))
+    np.testing.assert_array_equal(get_residue_info(struct)[1], ["ALA", "ALA"])
+
+
+def test_residue_order_and_insertion_codes_agree():
+    struct = struc.array(
+        _residue(3, 9) + _residue(1, 0) + _residue(2, 3) + _residue(2, 6, ins_code="A")
+    )
+    np.testing.assert_allclose(np.array(get_backbone_coords(struct))[:, 0], np.arange(12))
+    np.testing.assert_array_equal(get_residue_info(struct)[0], [1, 2, 2, 3])
+
+
+def test_ca_only_structure_still_has_residue_info():
+    struct = struc.array([_atom("CA", i) for i in (1, 2)])
+    np.testing.assert_array_equal(get_residue_info(struct)[0], [1, 2])
+
+
+def test_incomplete_or_duplicate_backbone_raises():
+    with pytest.raises(ValueError, match="ALA 2 in chain 'A' has no C atom"):
+        get_backbone_coords(struc.array(_residue(1, 0) + _residue(2, 3)[:2]))
+    with pytest.raises(ValueError, match="more than one N atom"):
+        get_backbone_coords(struc.array(_residue(1, 0) + _residue(1, 3)))
+
+
+def test_duplicate_residue_ids_are_refused():
+    from diff_biophys.nmr import make_ca_shift_loss, make_rdc_refinement_fns
+
+    ids = np.array([1, 2, 1, 2])
+    with pytest.raises(ValueError, match="duplicate residue IDs"):
+        make_rdc_refinement_fns(np.array([1]), np.array([1.0]), ids)
+    with pytest.raises(ValueError, match="duplicate residue IDs"):
+        make_ca_shift_loss(np.array([1]), np.array([52.0]), ids, ["ALA"] * 4)
