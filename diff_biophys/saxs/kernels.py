@@ -3,14 +3,16 @@ from typing import Any, cast
 import jax.numpy as jnp
 from jax import vmap
 
-# Atomic volumes (A^3) from Pavlov & Svergun (1997)
+# Displaced solvent volumes (A^3) from Fraser et al. (1978), as used by CRYSOL and FoXS.
+# Phosphorus is the FoXS value. For a whole protein, hydrogens included, these add up to
+# about 1.2 A^3 per dalton, close to the measured partial specific volume.
 VOLUMES = {
     "H": 5.15,
     "C": 16.44,
-    "N": 14.0,
-    "O": 12.0,
+    "N": 2.49,
+    "O": 9.13,
     "S": 19.86,
-    "P": 24.4,
+    "P": 5.73,
 }
 
 
@@ -54,12 +56,12 @@ def debye_saxs(
     if volumes is None:
         f_eff = form_factors
     else:
-        # Effective radius for excluded volume: V = (4/3) π R³  →  R = (3V/4π)^(1/3)
-        r_eff = (3.0 * volumes / (4.0 * jnp.pi)) ** (1.0 / 3.0)
-
-        # Gaussian decay for the excluded-volume envelope (Fraser et al. 1978)
-        # f_eff(q) = f_vac(q) - ρ_sol · V · exp(−(q·r_eff)² / (4π))
-        decay = jnp.exp(-((q_values[None, :] * r_eff[:, None]) ** 2) / (4.0 * jnp.pi))
+        # Fraser et al. (1978) model the displaced solvent as a real-space Gaussian,
+        # exp(−π r² / V^(2/3)), which integrates to V. Its Fourier transform gives
+        # f_eff(q) = f_vac(q) - ρ_sol · V · exp(−q² V^(2/3) / (4π))
+        # The width is V^(1/3), not the radius of a sphere of volume V.
+        width_sq = volumes ** (2.0 / 3.0)
+        decay = jnp.exp(-(q_values[None, :] ** 2) * width_sq[:, None] / (4.0 * jnp.pi))
         f_eff = form_factors - (solvent_density * volumes[:, None] * decay)
 
     # 3. Debye sum: I(q) = Σ_i Σ_j f_i(q) f_j(q) sinc(q r_ij)

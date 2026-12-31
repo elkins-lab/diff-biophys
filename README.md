@@ -44,7 +44,7 @@ Experience **Diff-Biophys** directly in your browser with our Colab tutorials:
 | [**🔬 NMR Fundamentals**](examples/interactive_tutorials/02_nmr_fundamentals.ipynb) | Undergrad (bio/chem) | Chemical shifts, the Karplus equation, RDCs, and the magic angle — computed differentiably and connected back to protein backbone torsion angles. | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/02_nmr_fundamentals.ipynb) |
 | [**🧬 Protein Folding**](examples/interactive_tutorials/04_protein_folding_nerf.ipynb) | Undergrad (bio/chem) | Use the NeRF algorithm to build 3D structures from angles and "fold" a random coil into an α-helix using RDC and Chemical Shift gradients. | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/04_protein_folding_nerf.ipynb) |
 | [**🌉 Hybrid Refinement**](examples/interactive_tutorials/05_hybrid_refinement_pdb.ipynb) | Graduate / researcher | Use an energy-minimized structure from **synth-pdb** as a starting point and refine it against experimental gradients to rescue a decoy. | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/05_hybrid_refinement_pdb.ipynb) |
-| [**💡 CD Spectroscopy**](examples/interactive_tutorials/03_cd_spectroscopy.ipynb) | Undergrad (bio/chem) | Build an α-helix from scratch, simulate its CD spectrum via the DeVoe model, watch it change as the helix unwinds, and compute the gradient of [θ]₂₂₂ w.r.t. atomic positions. | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/03_cd_spectroscopy.ipynb) |
+| [**💡 CD Spectroscopy**](examples/interactive_tutorials/03_cd_spectroscopy.ipynb) | Undergrad (bio/chem) | ⚠️ *Experimental: spectra are not yet physical.* Build an α-helix from scratch, simulate its CD spectrum via the DeVoe model, watch it change as the helix unwinds, and compute the gradient of [θ]₂₂₂ w.r.t. atomic positions. | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/03_cd_spectroscopy.ipynb) |
 | [**🧪 Diff-Biophys Showcase**](examples/interactive_tutorials/diff_biophys_showcase.ipynb) | Graduate / researcher | A complete overview of the JAX-accelerated SAXS and NMR kernels. | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/diff_biophys_showcase.ipynb) |
 | [**⚗️ Structure Refinement Lab**](examples/interactive_tutorials/structure_refinement.ipynb) | Graduate / researcher | Use gradient descent to optimize protein structures against experimental SAXS profiles. | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/structure_refinement.ipynb) |
 
@@ -107,19 +107,19 @@ a low Q-factor after optimization for genuine structural improvement.
 
 ### 2. `diff_biophys.saxs` (Differentiable Scattering)
 - **Debye Formula:** $O(N^2)$ inter-atomic interference summation.
-- **Hydration Shell Correction:** Excluded-volume solvent subtraction (Fraser et al. 1978).
+- **Excluded-Volume Correction:** Displaced-volume solvent subtraction (Fraser et al. 1978).
 - **Hardware Acceleration:** GPU-optimized pairwise distance kernels via JAX `vmap`.
 - **Use Case:** Fitting structure compactness and radius of gyration to solution-state X-ray scattering curves.
 
 ### 3. `diff_biophys.nmr` (Differentiable Spectroscopy)
 - **Residual Dipolar Couplings (RDCs):** Differentiable Saupe tensor alignment and coupling calculation. Includes SVD-based tensor fitting.
-- **Chemical Shifts:** Differentiable ring-current (Johnson-Bovey) shielding and softmax-weighted secondary structure Cα shift predictor.
+- **Chemical Shifts:** Differentiable ring-current (point-dipole) shielding and softmax-weighted secondary structure Cα shift predictor.
 - **Karplus J-coupling:** Parameterizable 3J coupling equation (Vuister & Bax 1993 defaults).
 - **Use Case:** Refining side-chain packing and domain orientations against high-resolution NMR data.
 
 ### 4. `diff_biophys.cd` (Differentiable Dichroism)
 - **Matrix-Method Simulation:** Differentiable simulation of peptide bond transition dipole coupling via DeVoe theory.
-- **Status:** ✅ Implemented. Supports frequency-dependent coupled-oscillator response.
+- **Status:** ⚠️ Experimental. Spectra are not physically meaningful yet; do not compare them with measured CD data.
 
 ---
 
@@ -141,7 +141,7 @@ DiffBiophys is validated against foundational biophysical principles and analyti
 * **SAXS Kratky Topology:** Correctly distinguishes between globular and unfolded topologies via Kratky plot signatures (`test_science_saxs_kratky.py`).
 * **SAXS $P(r)$ Distribution:** Matches analytical pair-distance distribution for spheres (Guinier 1939) with $>0.98$ correlation (`test_science_saxs_pr.py`).
 * **NMR RDC Physics:** Verified 1/r³ distance scaling and $(3\cos^2\theta - 1)$ angular dependence, including zero coupling at the Magic Angle (`test_science_rdc_angular.py`).
-* **NMR Ring Currents:** Reproduces shielding/deshielding cones of the Johnson-Bovey model (`test_science_ring_currents.py`).
+* **NMR Ring Currents:** Reproduces shielding/deshielding cones of the point-dipole model, and matches `synth-nmr` in ppm (`test_science_ring_currents.py`).
 
 ---
 
@@ -149,7 +149,7 @@ DiffBiophys is validated against foundational biophysical principles and analyti
 
 ### Phase 1: Foundations (Alpha)
 - [x] Differentiable NeRF and Kabsch alignment.
-- [x] GPU-accelerated Debye formula for SAXS with hydration shell correction.
+- [x] GPU-accelerated Debye formula for SAXS with excluded-volume correction.
 - [x] Unit tests verifying parity with `synth-pdb` NumPy implementations.
 
 ### Phase 2: NMR & Spectroscopy (Beta)
@@ -158,7 +158,7 @@ DiffBiophys is validated against foundational biophysical principles and analyti
 - [x] Integration with `synth-nmr` parameter libraries (optional dependency).
 
 ### Phase 3: Integration & Optimization (v1.0)
-- [x] Full CD matrix-method implementation (DeVoe theory).
+- [ ] CD matrix-method implementation (DeVoe theory): experimental, spectra not yet physical.
 - [x] Example notebooks for structure refinement via gradient descent.
 - [x] Plugin for `torch`-based AI models to use biophysical loss functions (`torch_interop`).
 - [ ] Full support for BinaryCIF streaming.

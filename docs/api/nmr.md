@@ -112,7 +112,7 @@ S_fit = fit_saupe_tensor(bond_vecs, rdcs_experimental)
 
 ## Ring Current Shifts
 
-`diff_biophys.nmr.ring_currents` implements the **Johnson-Bovey model** of
+`diff_biophys.nmr.ring_currents` implements the **point-dipole model** of
 aromatic ring current shielding.  Protons directly above the ring plane are
 **shielded** (upfield shift, negative Δδ); protons in the plane are
 **deshielded** (downfield shift, positive Δδ).
@@ -120,6 +120,7 @@ aromatic ring current shielding.  Protons directly above the ring plane are
 The shift falls off as $\sim 1/r^3$ with distance from the ring centre.
 
 ```python
+from diff_biophys.nmr.constants import RING_INTENSITIES
 from diff_biophys.nmr.ring_currents import calculate_ring_current_shift
 import jax, jax.numpy as jnp
 
@@ -128,10 +129,12 @@ proton_pos = jnp.array([0.0, 0.0, 3.5])   # 3.5 Å above ring
 ring_pos   = jnp.array([0.0, 0.0, 0.0])
 ring_normal = jnp.array([0.0, 0.0, 1.0])   # ring in xy-plane
 
-delta = calculate_ring_current_shift(proton_pos, ring_pos, ring_normal)
-# delta < 0  (shielded above the ring)
+intensity = RING_INTENSITIES["PHE"]
+delta = calculate_ring_current_shift(proton_pos, ring_pos, ring_normal, intensity)
+# delta = -0.62 ppm  (shielded above the ring)
+# For carbons, also pass b_factor=2.0 (RING_B_FACTOR_C)
 
-grad = jax.grad(calculate_ring_current_shift)(proton_pos, ring_pos, ring_normal)
+grad = jax.grad(calculate_ring_current_shift)(proton_pos, ring_pos, ring_normal, intensity)
 # tells you: move the proton in which direction to maximise shielding
 ```
 

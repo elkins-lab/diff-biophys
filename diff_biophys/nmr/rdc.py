@@ -8,6 +8,8 @@ import jax.numpy as jnp
 import numpy as np
 from jax import jit
 
+from diff_biophys.nmr.constants import D_MAX_NH
+
 
 @jit
 def calculate_rdc_from_tensor(
@@ -190,7 +192,7 @@ def make_rdc_refinement_fns(
     exp_res_ids: np.ndarray,
     exp_rdcs: np.ndarray,
     struct_res_ids: np.ndarray,
-    d_max: float = 21.7,
+    d_max: float = D_MAX_NH,
 ) -> tuple[
     Callable[[jnp.ndarray, jnp.ndarray], jnp.ndarray],
     Callable[[jnp.ndarray], jnp.ndarray],
@@ -223,8 +225,8 @@ def make_rdc_refinement_fns(
         exp_res_ids: ``(M,)`` residue IDs where RDCs were measured.
         exp_rdcs: ``(M,)`` experimental RDC values in Hz.
         struct_res_ids: ``(N,)`` residue IDs present in the structure.
-        d_max: Maximum dipolar coupling constant in Hz (default 21.7 Hz for
-            ¹⁵N–¹H).
+        d_max: Maximum dipolar coupling constant in Hz (default 21,700 Hz, for
+            ¹⁵N–¹H at 1.04 Å).
 
     Returns:
         Tuple ``(loss_fn, q_eval_fn, make_tensor_fn, n_matched)`` where
