@@ -14,7 +14,7 @@ scalar coupling constant $^3J$ (Hz) to a backbone dihedral angle:
 $$J(\theta) = A\cos^2(\theta) + B\cos(\theta) + C$$
 
 For the backbone HN–Hα coupling, the dihedral $\theta = \phi - 60°$ (Vuister & Bax 1993
-offset convention).  Default parameters: $A = 6.98$, $B = -1.38$, $C = 1.72$ Hz.
+offset convention).  Common parameters: $A = 6.98$, $B = -1.38$, $C = 1.72$ Hz (Wang & Bax 1996).
 
 **Gradient meaning:** $\partial J / \partial \theta$ tells you how fast the
 coupling changes with the backbone angle — the key quantity for

@@ -1,0 +1,49 @@
+name: Notebooks
+
+# Runs every tutorial as a user would, with the package version that it installs from PyPI,
+# and checks the results. Once a week, because new versions of other packages can break them.
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "examples/interactive_tutorials/**"
+      - "tests/test_notebook_integrity.py"
+      - ".github/workflows/notebooks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  notebook:
+    name: ${{ matrix.notebook }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        notebook:
+          - 01_hello_gradient_descent
+          - 02_nmr_fundamentals
+          - 03_cd_spectroscopy
+          - 04_protein_folding_nerf
+          - 05_hybrid_refinement_pdb
+          - diff_biophys_showcase
+          - structure_refinement
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # No diff-biophys here: the notebook installs it
+      - name: Install the test tools
+        run: pip install pytest nbformat nbclient ipykernel jax numpy
+
+      - name: Run the notebook and check its result
+        env:
+          NOTEBOOKS_FROM_PYPI: "1"
+        run: pytest -v --runslow -o addopts="" "tests/test_notebook_integrity.py::test_tutorial_reaches_the_right_result[${{ matrix.notebook }}]"

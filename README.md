@@ -84,10 +84,10 @@ These run in your browser:
 | [Hello, gradient descent](https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/01_hello_gradient_descent.ipynb) | Students; no biology needed |
 | [NMR fundamentals](https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/02_nmr_fundamentals.ipynb) | Biology and chemistry students |
 | [CD spectroscopy](https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/03_cd_spectroscopy.ipynb) (experimental) | Biology and chemistry students |
-| [Protein folding with NeRF](https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/04_protein_folding_nerf.ipynb) | Biology and chemistry students |
+| [From NMR data to a helix](https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/04_protein_folding_nerf.ipynb) | Biology and chemistry students |
 | [Hybrid refinement](https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/05_hybrid_refinement_pdb.ipynb) | Researchers |
-| [Showcase of the SAXS and NMR kernels](https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/diff_biophys_showcase.ipynb) | Researchers |
-| [Structure refinement lab](https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/structure_refinement.ipynb) | Researchers |
+| [Fitting a real SAXS curve](https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/diff_biophys_showcase.ipynb) | Researchers |
+| [Cryo-EM maps and the Fourier shell correlation](https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/structure_refinement.ipynb) | Researchers |
 
 ## Documentation
 

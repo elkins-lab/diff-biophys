@@ -177,7 +177,7 @@ class TestSAXSDifferentiability:
 class TestKarplusDifferentiability:
     """Karplus equation: J-coupling as a function of dihedral angle."""
 
-    # Canonical Karplus coefficients for ³J(HN,Hα): Vuister & Bax 1993
+    # Canonical Karplus coefficients for ³J(HN,Hα): Wang & Bax 1996
     A, B, C = 6.98, -1.38, 1.72
 
     def test_grad_w_r_t_theta(self):
@@ -195,7 +195,7 @@ class TestKarplusDifferentiability:
         """dJ/dθ at θ=0° should be negative (J is at a maximum, decreasing away).
 
         J = A + B + C at θ=0.  dJ/dθ = -2A sinθ - B sinθ → at θ=ε, negative
-        for A>0 and B<0 (Vuister & Bax coefficients).
+        for A>0 and B<0 (Wang & Bax coefficients).
         """
         # Slightly past 0° so gradient is well-defined
         theta = jnp.array([np.deg2rad(5.0)], dtype=jnp.float32)

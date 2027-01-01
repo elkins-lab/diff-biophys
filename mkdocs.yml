@@ -32,6 +32,10 @@ nav:
       - 01 · Hello, Gradient Descent!: https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/01_hello_gradient_descent.ipynb
       - 02 · NMR Fundamentals: https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/02_nmr_fundamentals.ipynb
       - 03 · CD Spectroscopy: https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/03_cd_spectroscopy.ipynb
+      - 04 · From NMR Data to a Helix: https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/04_protein_folding_nerf.ipynb
+      - 05 · Hybrid Refinement: https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/05_hybrid_refinement_pdb.ipynb
+      - Fitting a Real SAXS Curve: https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/diff_biophys_showcase.ipynb
+      - Cryo-EM Maps and the FSC: https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/structure_refinement.ipynb
   - Examples:
       - Refinement Lab: examples/refinement.md
 
