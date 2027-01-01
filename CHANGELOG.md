@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.4.0] - 2027-01-01
 
 Results do not change unless you use the new arguments.
 
@@ -14,6 +14,9 @@ Results do not change unless you use the new arguments.
 - **SAXS volume scale**: `volume_scale` in `debye_saxs` multiplies all `volumes`, and can be fitted.
 - **`accessible_area`**: differentiable solvent-accessible surface area of each atom.
 - **SAXS validation**: `debye_saxs` compared with FoXS and with measured data of six proteins (`docs/validation.md`, `benchmarks/SAXS`). With a fitted shell and volume scale, its fits are close to those of FoXS.
+
+### Changed
+- `debye_saxs` also accepts NumPy arrays for `q_values` and `form_factors`.
 
 ## [0.3.1] - 2026-12-31
 
