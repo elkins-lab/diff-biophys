@@ -1,0 +1,1635 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Differentiable biophysical modeling in JAX">
+      
+      
+        <meta name="author" content="George Elkins">
+      
+      
+        <link rel="canonical" href="https://elkins-lab.github.io/diff-biophys/validation/">
+      
+      
+        <link rel="prev" href="../limitations/">
+      
+      
+        <link rel="next" href="../theory/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>SAXS Validation - DiffBiophys</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="teal" data-md-color-accent="cyan">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#saxs-validation" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="DiffBiophys" class="md-header__button md-logo" aria-label="DiffBiophys" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            DiffBiophys
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              SAXS Validation
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../concepts/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Concepts & Context
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../use_cases/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Use Cases
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../limitations/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Limits of Refinement
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    <li class="md-tabs__item md-tabs__item--active">
+      <a href="./" class="md-tabs__link">
+        
+  
+  
+    
+  
+  SAXS Validation
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../theory/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Core Theory
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../api/geometry/" class="md-tabs__link">
+          
+  
+  
+  API Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/01_hello_gradient_descent.ipynb" class="md-tabs__link">
+          
+  
+  
+  Tutorials
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../examples/refinement/" class="md-tabs__link">
+          
+  
+  
+  Examples
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="DiffBiophys" class="md-nav__button md-logo" aria-label="DiffBiophys" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    DiffBiophys
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../concepts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Concepts & Context
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../use_cases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use Cases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../limitations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Limits of Refinement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SAXS Validation
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SAXS Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#the-debye-sum" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Debye sum
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The Debye sum">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-solvent-term-differs-from-foxs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The solvent term differs from FoXS
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#measured-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Measured data
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Measured data">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fitted-solvent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fitted solvent
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#right-and-wrong-structures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Right and wrong structures
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-this-means-for-refinement" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What this means for refinement
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limits-of-this-comparison" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Limits of this comparison
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../theory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core Theory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/geometry/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Geometry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/saxs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SAXS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/nmr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NMR
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/cd_and_cryoem/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CD & Cryo-EM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/01_hello_gradient_descent.ipynb" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01 · Hello, Gradient Descent!
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/02_nmr_fundamentals.ipynb" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02 · NMR Fundamentals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/03_cd_spectroscopy.ipynb" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03 · CD Spectroscopy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/04_protein_folding_nerf.ipynb" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04 · From NMR Data to a Helix
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/05_hybrid_refinement_pdb.ipynb" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05 · Hybrid Refinement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/diff_biophys_showcase.ipynb" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fitting a Real SAXS Curve
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/structure_refinement.ipynb" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cryo-EM Maps and the FSC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Examples
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/refinement/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Refinement Lab
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#the-debye-sum" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Debye sum
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The Debye sum">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-solvent-term-differs-from-foxs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The solvent term differs from FoXS
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#measured-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Measured data
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Measured data">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fitted-solvent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fitted solvent
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#right-and-wrong-structures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Right and wrong structures
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-this-means-for-refinement" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What this means for refinement
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limits-of-this-comparison" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Limits of this comparison
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="saxs-validation">SAXS Validation</h1>
+<p>This page compares <code>debye_saxs</code> with <a href="https://salilab.org/foxs">FoXS</a> and with measured data of six proteins from <a href="https://www.sasbdb.org/">SASBDB</a>. The script, the FoXS output and the commands are in <a href="https://github.com/elkins-lab/diff-biophys/tree/main/benchmarks/SAXS"><code>benchmarks/SAXS</code></a>.</p>
+<p><strong>In short</strong></p>
+<ul>
+<li>The Debye sum agrees with the exact calculation of FoXS to better than 1 part in 10 million.</li>
+<li>With a hydration shell and two fitted solvent parameters, <code>debye_saxs</code> comes close to FoXS for all six proteins. Two of them were not used to design the shell, and FoXS fits both somewhat better.</li>
+<li>With its default settings (no shell, unscaled volumes), it does not fit measured data well.</li>
+</ul>
+<h2 id="the-debye-sum">The Debye sum</h2>
+<p>Both programs used the same atoms (hydrogens included), form factors and displaced volumes, without a hydration shell. With the solvent term of FoXS, the largest relative difference for <span class="arithmatex">\(q \le 0.5\)</span> 1/Å was:</p>
+<table>
+<thead>
+<tr>
+<th>Structure</th>
+<th style="text-align: right;">Atoms</th>
+<th style="text-align: right;">Largest difference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ubiquitin (1UBQ)</td>
+<td style="text-align: right;">1,231</td>
+<td style="text-align: right;">2 × 10⁻⁸</td>
+</tr>
+<tr>
+<td>Lysozyme (1AKI)</td>
+<td style="text-align: right;">1,960</td>
+<td style="text-align: right;">4 × 10⁻⁸</td>
+</tr>
+<tr>
+<td>Carbonic anhydrase 2</td>
+<td style="text-align: right;">4,033</td>
+<td style="text-align: right;">4 × 10⁻⁸</td>
+</tr>
+</tbody>
+</table>
+<p>This is in double precision. In single precision, the default of JAX, the profiles change by about 3 parts in a million.</p>
+<h3 id="the-solvent-term-differs-from-foxs">The solvent term differs from FoXS</h3>
+<p><code>debye_saxs</code> describes the solvent displaced by an atom of volume <span class="arithmatex">\(V\)</span> as</p>
+<div class="arithmatex">\[\rho_0 V \exp\left(-\frac{q^2 V^{2/3}}{4\pi}\right)\]</div>
+<p>This is the Fourier transform of the Gaussian of Fraser <em>et al.</em> (1978). FoXS has <span class="arithmatex">\(16\pi\)</span> in place of <span class="arithmatex">\(4\pi\)</span>, so its solvent term falls off more slowly. Without any fitting, this makes the intensity of <code>debye_saxs</code> 8–11% higher at <span class="arithmatex">\(q\)</span> = 0.2 1/Å.</p>
+<p><a href="https://doi.org/10.1107/S160057672500562X">Lytje and Pedersen (2025)</a> derived the term independently. They report that the code of CRYSOL and Pepsi-SAXS is free of the errors in the published formulas, and that the FoXS term deviates from the derived one.</p>
+<p>The correct Fourier transform does not guarantee a better fit. With the default volumes, the FoXS term fits all six data sets below better (the script prints the values). A narrower Gaussian displaces more solvent at high <span class="arithmatex">\(q\)</span>, which partly makes up for volumes that are too small.</p>
+<h2 id="measured-data">Measured data</h2>
+<p>The score is the reduced χ² for <span class="arithmatex">\(q \le 0.3\)</span> 1/Å, after fitting a scale and a constant background. A value of 1 means that the difference is as large as the measurement error. Compare values only within a row, because the errors of the data sets differ a lot.</p>
+<ul>
+<li><strong>Default</strong>: <code>debye_saxs</code> with <code>VOLUMES</code>, and no hydration shell.</li>
+<li><strong>Volumes</strong>: with <code>volume_scale</code> fitted between 0.86 and 1.16. The upper limit is that of FoXS, which allows 5% for the radius.</li>
+<li><strong>Volumes and shell</strong>: with <code>shell_density</code> also fitted, between 0 and 0.06 e/Å³.</li>
+<li><strong>FoXS</strong>: from IMP 2.26, with its default ranges for the volume and the hydration shell, and with a fitted background.</li>
+</ul>
+<p>The last two proteins were added after the code was final. They show how well the model works on proteins it was not adjusted to.</p>
+<table>
+<thead>
+<tr>
+<th>Protein</th>
+<th>Data</th>
+<th style="text-align: right;">Default</th>
+<th style="text-align: right;">Volumes</th>
+<th style="text-align: right;">Volumes and shell</th>
+<th style="text-align: right;">FoXS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ubiquitin</td>
+<td><a href="https://www.sasbdb.org/data/SASDAQ2/">SASDAQ2</a></td>
+<td style="text-align: right;">24.7</td>
+<td style="text-align: right;">17.0</td>
+<td style="text-align: right;"><strong>14.9</strong></td>
+<td style="text-align: right;">14.9</td>
+</tr>
+<tr>
+<td>Lysozyme</td>
+<td><a href="https://www.sasbdb.org/data/SASDPT4/">SASDPT4</a></td>
+<td style="text-align: right;">50.0</td>
+<td style="text-align: right;">9.1</td>
+<td style="text-align: right;"><strong>8.9</strong></td>
+<td style="text-align: right;">12.1</td>
+</tr>
+<tr>
+<td>Carbonic anhydrase 2</td>
+<td><a href="https://www.sasbdb.org/data/SASDFP8/">SASDFP8</a></td>
+<td style="text-align: right;">12.3</td>
+<td style="text-align: right;">2.6</td>
+<td style="text-align: right;"><strong>1.0</strong></td>
+<td style="text-align: right;">1.0</td>
+</tr>
+<tr>
+<td>Serum albumin</td>
+<td><a href="https://www.sasbdb.org/data/SASDBT4/">SASDBT4</a></td>
+<td style="text-align: right;">288</td>
+<td style="text-align: right;">128</td>
+<td style="text-align: right;"><strong>9.7</strong></td>
+<td style="text-align: right;">10.4</td>
+</tr>
+<tr>
+<td>Ribonuclease A (not used for the design)</td>
+<td><a href="https://www.sasbdb.org/data/SASDPP4/">SASDPP4</a></td>
+<td style="text-align: right;">1754</td>
+<td style="text-align: right;">1662</td>
+<td style="text-align: right;"><strong>64.7</strong></td>
+<td style="text-align: right;">55.3</td>
+</tr>
+<tr>
+<td>Xylanase (not used for the design)</td>
+<td><a href="https://www.sasbdb.org/data/SASDPS4/">SASDPS4</a></td>
+<td style="text-align: right;">113</td>
+<td style="text-align: right;">39.6</td>
+<td style="text-align: right;"><strong>13.1</strong></td>
+<td style="text-align: right;">9.3</td>
+</tr>
+</tbody>
+</table>
+<p><img alt="Measured SAXS curves of six proteins with the fits of FoXS and diff-biophys, and the errors of both fits" src="../images/saxs_validation.png" /></p>
+<p><em>Measured intensity (grey) with the fits of FoXS and of <code>debye_saxs</code> with fitted volumes and shell. The lower panels show the error of each fit, averaged in steps of 0.01 1/Å.</em></p>
+<h3 id="fitted-solvent">Fitted solvent</h3>
+<table>
+<thead>
+<tr>
+<th>Protein</th>
+<th style="text-align: right;">Volume scale</th>
+<th style="text-align: right;">Shell density (e/Å³)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ubiquitin</td>
+<td style="text-align: right;">0.86 (limit)</td>
+<td style="text-align: right;">0.047</td>
+</tr>
+<tr>
+<td>Lysozyme</td>
+<td style="text-align: right;">1.05</td>
+<td style="text-align: right;">0.002</td>
+</tr>
+<tr>
+<td>Carbonic anhydrase 2</td>
+<td style="text-align: right;">1.01</td>
+<td style="text-align: right;">0.010</td>
+</tr>
+<tr>
+<td>Serum albumin</td>
+<td style="text-align: right;">0.96</td>
+<td style="text-align: right;">0.060 (limit)</td>
+</tr>
+<tr>
+<td>Ribonuclease A</td>
+<td style="text-align: right;">0.86 (limit)</td>
+<td style="text-align: right;">0.032</td>
+</tr>
+<tr>
+<td>Xylanase</td>
+<td style="text-align: right;">0.96</td>
+<td style="text-align: right;">0.011</td>
+</tr>
+</tbody>
+</table>
+<p>These values are not measurements of the solvent. Three of the six fits end at a limit, and the two parameters partly replace each other. The fit of FoXS to serum albumin also ends at the upper limit of its shell. The fitted parameters probably make up for other errors of the model, or for differences between the crystal and the solution.</p>
+<h3 id="right-and-wrong-structures">Right and wrong structures</h3>
+<p>Each data set was also fitted with the other five structures, with the same freedom to fit the volumes and the shell.</p>
+<table>
+<thead>
+<tr>
+<th>Data</th>
+<th style="text-align: right;">Right structure</th>
+<th style="text-align: right;">Best wrong structure</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ubiquitin</td>
+<td style="text-align: right;">14.9</td>
+<td style="text-align: right;">45 (lysozyme)</td>
+</tr>
+<tr>
+<td>Lysozyme</td>
+<td style="text-align: right;">8.9</td>
+<td style="text-align: right;">95 (ribonuclease A)</td>
+</tr>
+<tr>
+<td>Carbonic anhydrase 2</td>
+<td style="text-align: right;">1.0</td>
+<td style="text-align: right;">21 (xylanase)</td>
+</tr>
+<tr>
+<td>Serum albumin</td>
+<td style="text-align: right;">9.7</td>
+<td style="text-align: right;">9,088 (carbonic anhydrase 2)</td>
+</tr>
+<tr>
+<td>Ribonuclease A</td>
+<td style="text-align: right;">64.7</td>
+<td style="text-align: right;">913 (lysozyme)</td>
+</tr>
+<tr>
+<td>Xylanase</td>
+<td style="text-align: right;">13.1</td>
+<td style="text-align: right;">268 (lysozyme)</td>
+</tr>
+</tbody>
+</table>
+<p>The right structure always fits best. This is an easy test, because the proteins differ in size and shape. It does not show that the data can tell apart similar conformations.</p>
+<h2 id="what-this-means-for-refinement">What this means for refinement</h2>
+<ul>
+<li><strong>Use the shell, and fit <code>volume_scale</code> and <code>shell_density</code></strong> together with the coordinates, or first with the starting structure. Otherwise the coordinates change to make up for a wrong solvent term.</li>
+<li><strong>Include hydrogens</strong>, either as atoms or added to the form factors of the heavy atoms. The volumes of Fraser assume them.</li>
+<li><strong>Keep both parameters within a physical range</strong>, for example with the sigmoid below.</li>
+<li><strong>Check the final structure with FoXS or CRYSOL.</strong></li>
+</ul>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">jax</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">jax.numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">jnp</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">diff_biophys.saxs</span><span class="w"> </span><span class="kn">import</span> <span class="n">RADII</span><span class="p">,</span> <span class="n">VOLUMES</span><span class="p">,</span> <span class="n">debye_saxs</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">volumes</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">VOLUMES</span><span class="p">[</span><span class="n">e</span><span class="p">]</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">elements</span><span class="p">])</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">radii</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">RADII</span><span class="p">[</span><span class="n">e</span><span class="p">]</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">elements</span><span class="p">])</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="c1"># q, form_factors, measured and sigma are JAX arrays</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="k">def</span><span class="w"> </span><span class="nf">saxs_loss</span><span class="p">(</span><span class="n">params</span><span class="p">):</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">model</span> <span class="o">=</span> <span class="n">debye_saxs</span><span class="p">(</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>        <span class="n">params</span><span class="p">[</span><span class="s2">"coords"</span><span class="p">],</span> <span class="n">q</span><span class="p">,</span> <span class="n">form_factors</span><span class="p">,</span> <span class="n">volumes</span><span class="o">=</span><span class="n">volumes</span><span class="p">,</span> <span class="n">radii</span><span class="o">=</span><span class="n">radii</span><span class="p">,</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>        <span class="n">volume_scale</span><span class="o">=</span><span class="mf">0.86</span> <span class="o">+</span> <span class="mf">0.30</span> <span class="o">*</span> <span class="n">jax</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">sigmoid</span><span class="p">(</span><span class="n">params</span><span class="p">[</span><span class="s2">"volume"</span><span class="p">]),</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>        <span class="n">shell_density</span><span class="o">=</span><span class="mf">0.06</span> <span class="o">*</span> <span class="n">jax</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">sigmoid</span><span class="p">(</span><span class="n">params</span><span class="p">[</span><span class="s2">"shell"</span><span class="p">]),</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    <span class="p">)</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    <span class="n">design</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">model</span><span class="p">,</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ones_like</span><span class="p">(</span><span class="n">model</span><span class="p">)],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">sigma</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>    <span class="n">scale_and_background</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">lstsq</span><span class="p">(</span><span class="n">design</span><span class="p">,</span> <span class="n">measured</span> <span class="o">/</span> <span class="n">sigma</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>    <span class="k">return</span> <span class="n">jnp</span><span class="o">.</span><span class="n">mean</span><span class="p">((</span><span class="n">design</span> <span class="o">@</span> <span class="n">scale_and_background</span> <span class="o">-</span> <span class="n">measured</span> <span class="o">/</span> <span class="n">sigma</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="limits-of-this-comparison">Limits of this comparison</h2>
+<ul>
+<li>Six proteins are a small sample, and only two of them were not used to design the shell. None was chosen at random.</li>
+<li>CRYSOL was not run. <a href="https://github.com/elkins-lab/synth-saxs/blob/main/docs/validation.md">The validation of synth-saxs</a> includes published CRYSOL fits for 11 proteins.</li>
+<li>FoXS adds hydrogens to the form factors of the heavy atoms. <code>debye_saxs</code> used explicit hydrogens, placed by <a href="https://hydride.biotite-python.org/">hydride</a>.</li>
+<li>The zinc ion of carbonic anhydrase 2 was left out for <code>debye_saxs</code>, and for FoXS in this fit as well.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "content.code.copy", "content.code.annotate"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>
