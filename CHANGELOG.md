@@ -5,15 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.3.0] - 2026-12-31
 
-These fixes change numerical results.
+**Results change in this release, and some input is now refused.** When upgrading:
+- Redo any SAXS fit that used `volumes`, and any calculation with ring-current shifts.
+- If you scaled ring-current `intensity` to ppm yourself, pass `b_factor=1.0`. For carbons, pass `b_factor=2.0`.
+- Divide Saupe tensors saved from `make_rdc_refinement_fns` with the default `d_max` by 1,000.
+- Remove or rebuild residues with missing backbone atoms before calling `get_backbone_coords`.
+- Pass `chain_id` when a structure has several chains.
 
 ### Fixed
 - **SAXS excluded volume**: the Gaussian now decays as `exp(-q² V^(2/3) / 4π)` (Fraser et al. 1978). It previously used the radius of a sphere of volume V, so it decayed 2.6 times too slowly.
 - **SAXS `VOLUMES`**: N, O and P are now 2.49, 9.13 and 5.73 Å³ (were 14.0, 12.0 and 24.4).
-- **Ring-current shifts** are now in ppm, 11 times larger than before for protons, matching `synth-nmr`. `calculate_ring_current_shift` takes a new `b_factor` argument (default 11.0 ppm·Å³ for protons; use 2.0 for carbons). If you already scaled `intensity` yourself, pass `b_factor=1.0`.
-- **`make_rdc_refinement_fns`**: the default `d_max` is now 21,700 Hz (was 21.7), so fitted Saupe tensors are 1,000 times smaller. A tensor saved from an earlier version must be divided by 1,000. Q-factors do not change.
+- **Ring-current shifts** are now in ppm, 11 times larger than before for protons, matching `synth-nmr`. `calculate_ring_current_shift` takes a new `b_factor` argument (default 11.0 ppm·Å³ for protons; use 2.0 for carbons).
+- **`make_rdc_refinement_fns`**: the default `d_max` is now 21,700 Hz (was 21.7), so fitted Saupe tensors are 1,000 times smaller. Q-factors do not change.
 - **Structures with several chains**: `get_backbone_coords` no longer interleaves chains that share residue numbers. `get_backbone_coords` and `get_residue_info` keep each chain together, take a new `chain_id` argument, and return matching residues.
 - **Backbone extraction** ignores calcium ions (also named `CA`) and ligands. A residue with a missing or duplicate backbone atom now raises a `ValueError`; it used to shift every later atom.
 - **`make_rdc_refinement_fns` and `make_ca_shift_loss`** raise a `ValueError` for duplicate residue IDs, which used to match data to the last chain.

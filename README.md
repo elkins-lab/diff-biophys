@@ -241,7 +241,7 @@ MIT License — see [LICENSE](LICENSE) for details.
   title   = {diff-biophys: Differentiable biophysics kernels for JAX},
   year    = {2026},
   publisher = {Zenodo},
-  version = {v0.2.0},
+  version = {v0.3.0},
   doi     = {10.5281/zenodo.20673558},
   url     = {https://doi.org/10.5281/zenodo.20673558}
 }
