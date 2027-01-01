@@ -57,22 +57,31 @@ With a single alignment medium, the 5 Saupe tensor parameters are determined fro
 
 | | Cα RMSD (ppm) |
 |---|---|
-| Before | 1.279 |
-| After  | 1.067 |
-| Δ | **+0.212 ppm** |
+| Before | 1.277 |
+| After  | 1.049 |
+| Δ | **+0.228 ppm** |
 
 ### Phase 2 Result (Cα + 3 RDC media, 300 steps)
 
-| Observable | Before | After | Δ |
+| Observable | Deposited model 1 | Before (rebuilt) | After |
 |---|---|---|---|
-| Cα RMSD (ppm) | 1.279 | 1.199 | +0.080 |
-| Q (RDC_list_1, stretched gel) | 0.932 | 0.092 | +0.840 |
-| Q (RDC_list_2, negative gel)  | 0.916 | 0.400 | +0.517 |
-| Q (RDC_list_3, PEG)           | 0.897 | 0.291 | +0.606 |
+| Cα RMSD (ppm) | 1.277 | 1.277 | 1.246 |
+| Q (RDC_list_1, stretched gel) | 0.043 | 0.192 | 0.043 |
+| Q (RDC_list_2, negative gel)  | 0.255 | 0.256 | 0.130 |
+| Q (RDC_list_3, PEG)           | 0.034 | 0.161 | 0.049 |
 
-> **Note on baseline Q-factors**: The high baseline Q (≈0.9) reflects that the NMR ensemble model 1
-> has not been aligned to any tensor. Starting from an AF2 prediction (run `--model` from a separate
-> AF2 PDB) will give more interpretable before/after comparisons matching the Li et al. (2023) framing.
+**How to read these numbers:**
+
+- The deposited NMR model already fits the RDCs well.
+- Refinement starts from a backbone rebuilt with ideal bond lengths, bond angles and flat
+  peptide planes, which moves the N–H bonds slightly and raises Q. For RDC_list_1 and
+  RDC_list_3, refinement mostly recovers what the rebuild lost.
+- For RDC_list_2, the final Q is well below that of the deposited model. Treat this as
+  overfitting, not as a better structure.
+
+> **Correction:** versions up to 0.3.0 reported starting Q-factors of about 0.9 and much larger
+> improvements. That script used the CA→N direction in place of the N–H bond. It now uses
+> `nh_bond_vectors`, which gives nearly the same Q as the H atoms in the PDB file.
 
 ---
 

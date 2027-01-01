@@ -5,7 +5,12 @@ import numpy as np
 import pytest
 
 from diff_biophys.cd import simulate_cd_matrix
-from diff_biophys.nmr import calculate_ring_current_shift, make_rdc_refinement_fns
+from diff_biophys.nmr import (
+    calculate_rdc,
+    calculate_rdc_from_tensor,
+    calculate_ring_current_shift,
+    make_rdc_refinement_fns,
+)
 from diff_biophys.nmr.constants import D_MAX_NH, RING_B_FACTOR_C
 from diff_biophys.saxs.kernels import VOLUMES, debye_saxs
 
@@ -78,6 +83,18 @@ def test_refinement_default_recovers_physical_tensor():
     _, q_eval_fn, make_tensor_fn, _ = make_rdc_refinement_fns(ids, rdcs, ids)
     np.testing.assert_allclose(make_tensor_fn(coords), true, atol=1e-5)
     assert float(q_eval_fn(coords)) < 1e-3
+
+
+def test_rhombicity_convention_matches_tensor():
+    """R = (2/3)(Axx - Ayy)/Azz and Da = d_max Szz / 2, as the docstring says."""
+    sxx, syy, szz = -3e-4, -7e-4, 1e-3
+    vectors = np.random.default_rng(0).normal(size=(50, 3))
+    vectors /= np.linalg.norm(vectors, axis=1, keepdims=True)
+    from_tensor = calculate_rdc_from_tensor(
+        jnp.array(vectors), jnp.diag(jnp.array([sxx, syy, szz])), d_max=D_MAX_NH
+    )
+    from_da_r = calculate_rdc(jnp.array(vectors), D_MAX_NH * szz / 2, 2 / 3 * (sxx - syy) / szz)
+    np.testing.assert_allclose(from_da_r, from_tensor, atol=1e-3)
 
 
 def test_cd_warns_that_it_is_experimental():

@@ -44,6 +44,12 @@ OFFSET_SHEET = -1.5
 _SS_SIGMA_SQ = 0.5
 
 
+def _angle_difference(angle: jnp.ndarray, center: float) -> jnp.ndarray:
+    """Signed difference angle - center, wrapped to [-π, π]."""
+    diff = angle - center
+    return diff - 2.0 * jnp.pi * jnp.round(diff / (2.0 * jnp.pi))
+
+
 @jit
 def predict_ca_shifts(phi: jnp.ndarray, psi: jnp.ndarray, rc_shifts: jnp.ndarray) -> jnp.ndarray:
     """
@@ -52,7 +58,8 @@ def predict_ca_shifts(phi: jnp.ndarray, psi: jnp.ndarray, rc_shifts: jnp.ndarray
     Uses Gaussian "soft detectors" in (Φ, Ψ) space to classify secondary
     structure and applies SPARTA-like offsets.  The detectors are normalised
     via a softmax so that helix, sheet, and coil contributions always sum to
-    1.0, preventing unphysical double-counting.
+    1.0, preventing unphysical double-counting.  Angles are periodic, so adding
+    360° to either one does not change the prediction.
 
     Reference centres (radians):
         * α-helix: Φ = −1.05 rad (−60°), Ψ = −0.78 rad (−45°)
@@ -69,11 +76,11 @@ def predict_ca_shifts(phi: jnp.ndarray, psi: jnp.ndarray, rc_shifts: jnp.ndarray
     """
     # --- Unnormalised Gaussian affinities ---
     # Alpha-helix centre: Φ ~ −60°, Ψ ~ −45°
-    helix_dist_sq = (phi + 1.05) ** 2 + (psi + 0.78) ** 2
+    helix_dist_sq = _angle_difference(phi, -1.05) ** 2 + _angle_difference(psi, -0.78) ** 2
     w_helix_raw = jnp.exp(-helix_dist_sq / _SS_SIGMA_SQ)
 
     # Beta-sheet centre: Φ ~ −120°, Ψ ~ +135°
-    sheet_dist_sq = (phi + 2.09) ** 2 + (psi - 2.35) ** 2
+    sheet_dist_sq = _angle_difference(phi, -2.09) ** 2 + _angle_difference(psi, 2.35) ** 2
     w_sheet_raw = jnp.exp(-sheet_dist_sq / _SS_SIGMA_SQ)
 
     # Coil baseline: all residues start with weight 1 (i.e. the neutral state)
@@ -98,9 +105,9 @@ def predict_ca_shifts(phi: jnp.ndarray, psi: jnp.ndarray, rc_shifts: jnp.ndarray
     # This is a deliberate approximation: the coil baseline acts as a Bayesian
     # prior that prevents runaway shifts.  It also means the predictor underestimates
     # pure-helix / pure-sheet shifts by ~50% relative to SPARTA+.  Users who need
-    # quantitative SPARTA+ parity should either:
-    #   (a) reduce _SS_SIGMA_SQ (sharper Gaussians → w_helix closer to 1), or
-    #   (b) double OFFSET_HELIX / OFFSET_SHEET to compensate.
+    # quantitative SPARTA+ parity can double OFFSET_HELIX / OFFSET_SHEET to
+    # compensate.  Changing _SS_SIGMA_SQ does not help: the weight at the centre is
+    # 0.5 for any width.
 
     # --- Weighted offset ---
     # Coil weight contributes 0 offset (it is the RC baseline).

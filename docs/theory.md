@@ -174,7 +174,7 @@ gyration** (Section 10). A plot of $\ln I(q)$ versus $q^2$ (the Guinier plot) is
 the valid range; the slope gives $-R_g^2/3$. This provides a rapid, model-independent
 estimate of molecular size directly from raw data.
 
-### Hydration Shell and Excluded-Volume Correction
+### Excluded Volume and Hydration Shell
 
 Real SAXS measurements are performed in aqueous solution. The protein does two things to
 the bulk solvent: it **excludes** water from its interior (reducing the effective scattering
@@ -192,9 +192,10 @@ $$
 F_{\mathrm{excluded}}(\mathbf{q}) = \sum_i v_i \exp\!\left(-\frac{v_i^{2/3} q^2}{4\pi}\right) e^{i\mathbf{q}\cdot\mathbf{r}_i}
 $$
 
-In practice, diff-biophys uses the two-parameter CRYSOL-style correction with amplitude $c_1$
-(excluded volume scale) and $c_2$ (shell contrast $\delta\rho$), which are refined
-alongside the structural model.
+`debye_saxs` applies this excluded-volume term when `volumes` is given. It does not model the
+hydration shell ($\delta\rho = 0$), and it does not fit the excluded-volume scale or the shell
+contrast, as CRYSOL and FoXS do. Expect differences from those programs at low $q$, where the
+shell matters most.
 
 ### The Kratky Plot
 
@@ -420,7 +421,8 @@ $$
 
 The largest eigenvalue defines the principal axis (the preferred molecular orientation); the
 asymmetry parameter $\eta = (S_{xx}^P - S_{yy}^P)/S_{zz}^P$ quantifies the rhombicity of the
-alignment.
+alignment. `calculate_rdc` takes the related rhombicity $R = \tfrac{2}{3}\eta$, together with
+$D_a = D_{\max} S_{zz}^P / 2$.
 
 ### The Dipolar Coupling Formula
 
@@ -517,16 +519,25 @@ $$
 
 where $K(k)$ and $E(k)$ are complete elliptic integrals, $a$ is the ring radius, $R$ is the
 distance from $P$ to the ring plane, $k^2 = 4aR/[(a+R)^2 + z^2]$, and $i$ is the ring-current
-intensity. For practical use in diff-biophys, this is simplified to the **Haigh-Mallion**
-approximation:
+intensity. Haigh & Mallion (1979) give an alternative that sums over triangles formed by the
+ring bonds.
+
+### Point-Dipole Model (used in diff-biophys)
+
+diff-biophys uses neither of these in full. Far from the ring, a current loop looks like a
+magnetic dipole at its centre, which gives the model implemented in
+`calculate_ring_current_shift`:
 
 $$
-\boxed{\Delta\delta = i_{\mathrm{ring}}\sum_{\mathrm{triangles}} B_n \frac{3\cos^2\xi_n - 1}{r_n^3}}
+\boxed{\Delta\delta = i_{\mathrm{ring}}\, B\, \frac{1 - 3\cos^2\theta}{r^3}}
 $$
 
-where the sum is over triangles tessellating the ring, $r_n$ is the distance from the proton
-to the centroid of triangle $n$, and $\xi_n$ is the angle between the proton vector and the
-ring normal. The $r_n^{-3}$ dependence is the hallmark of a magnetic dipole field.
+where $r$ is the distance from the ring centre to the nucleus, $\theta$ is the angle between
+that vector and the ring normal, $i_{\mathrm{ring}}$ is the relative ring intensity (1.2 for
+Phe), and $B$ converts the result to ppm (11.0 ppm·Å³ for protons, 2.0 for carbons). Directly
+above the ring ($\theta = 0$) the shift is negative; in the plane ($\theta = 90°$) it is
+positive. The approximation is least accurate close to the ring, within about one ring
+diameter.
 
 > [!NOTE]
 > The ring-current shielding cone is commonly depicted as an hourglass (negative $\Delta\delta$

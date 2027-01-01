@@ -154,7 +154,7 @@ DiffBiophys is validated against foundational biophysical principles and analyti
 
 ### Phase 2: NMR & Spectroscopy (Beta)
 - [x] Differentiable RDC and Karplus kernels.
-- [x] Differentiable Johnson-Bovey ring current model.
+- [x] Differentiable ring current model (point dipole).
 - [x] Integration with `synth-nmr` parameter libraries (optional dependency).
 
 ### Phase 3: Integration & Optimization (v1.0)

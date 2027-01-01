@@ -57,6 +57,7 @@ from diff_biophys.nmr.rdc import (
     calculate_q_factor,
     calculate_rdc_from_tensor,
     fit_saupe_tensor,
+    nh_bond_vectors,
 )
 
 BENCH_DIR = Path(__file__).parent
@@ -227,18 +228,10 @@ def make_rdc_loss(
         raise ValueError("No RDC residues matched the PDB sequence.")
     exp_jax = jnp.array(matched_rdc, dtype=jnp.float32)
 
-    def get_nh_vectors(coords: jnp.ndarray) -> jnp.ndarray:
-        """Approximate N–H bond vector as unit(N[i] − CA[i])."""
-        n_atoms = coords[0::3]
-        ca_atoms = coords[1::3]
-        raw = n_atoms - ca_atoms
-        norms = jnp.linalg.norm(raw, axis=-1, keepdims=True)
-        return raw / jnp.maximum(norms, 1e-8)
-
     idx_jax = jnp.array(matched_idx, dtype=jnp.int32)
 
     def loss_fn(coords: jnp.ndarray) -> jnp.ndarray:
-        nh = get_nh_vectors(coords)[idx_jax]
+        nh = nh_bond_vectors(coords)[idx_jax]
         tensor = fit_saupe_tensor(nh, exp_jax, d_max=D_MAX_NH)
         calc = calculate_rdc_from_tensor(nh, tensor, d_max=D_MAX_NH)
         return calculate_q_factor(calc, exp_jax)  # type: ignore[no-any-return,return-value]
@@ -329,7 +322,10 @@ def run_benchmark(
     for name, rfn in rdc_loss_fns:
         q = float(rfn(coords0))
         baseline_qs[name] = q
-        print(f"    Q-factor baseline ({name}): {q:.3f}")
+        print(
+            f"    Q-factor baseline ({name}): {q:.3f}  "
+            f"(deposited coordinates: {float(rfn(coords_init)):.3f})"
+        )
 
     # ── Combined loss ───────────────────────────────────────────────────────
     @jax.jit

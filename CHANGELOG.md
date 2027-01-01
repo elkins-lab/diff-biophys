@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **Cα shifts** (`predict_ca_shifts`, `make_ca_shift_loss`) treat angles as periodic. Residues with φ or ψ just past ±180° used to lose their β-sheet offset, and the prediction jumped there.
+- **GmR58A benchmark** uses `nh_bond_vectors` for the N–H bonds. It used the CA→N direction, which gave starting Q-factors of about 0.9 for a structure that fits the data well.
+- **Docs**: the rhombicity in `calculate_rdc` is `R = (2/3)(Axx − Ayy)/Azz`. The theory page now describes the ring-current and SAXS solvent models that are implemented.
+
 ## [0.3.0] - 2026-12-31
 
 **Results change in this release, and some input is now refused.** When upgrading:
