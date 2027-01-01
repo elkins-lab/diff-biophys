@@ -39,7 +39,6 @@ def test_example_notebooks_are_valid_json() -> None:
         "examples/interactive_tutorials/01_hello_gradient_descent.ipynb",
         "examples/interactive_tutorials/02_nmr_fundamentals.ipynb",
         "examples/interactive_tutorials/04_protein_folding_nerf.ipynb",
-        "examples/interactive_tutorials/05_hybrid_refinement_pdb.ipynb",
     ],
 )
 def test_notebook_execution(notebook_path: str) -> None:
@@ -60,3 +59,19 @@ def test_notebook_execution(notebook_path: str) -> None:
     client = NotebookClient(nb, timeout=_NOTEBOOK_TIMEOUT, kernel_name="python3")
     # This will raise an exception if any cell fails
     client.execute()
+
+
+@pytest.mark.slow
+def test_hybrid_refinement_notebook_finds_the_target() -> None:
+    """Notebook 05 must end near the target, not only with a good fit to the data."""
+    nbformat = pytest.importorskip("nbformat")
+    nbclient = pytest.importorskip("nbclient")
+    path = ROOT / "examples/interactive_tutorials/05_hybrid_refinement_pdb.ipynb"
+    nb = nbformat.read(path, as_version=4)
+    checks = [
+        "assert rmsd(rescued) < 1.2, rmsd(rescued)",
+        "assert rmsd(trapped) > 2 * rmsd(rescued), rmsd(trapped)",
+        "assert q_factor(rescued, rdc_b) < 0.3 < q_factor(trapped, rdc_b)",
+    ]
+    nb.cells += [nbformat.v4.new_code_cell(check) for check in checks]
+    nbclient.NotebookClient(nb, timeout=_NOTEBOOK_TIMEOUT, kernel_name="python3").execute()
