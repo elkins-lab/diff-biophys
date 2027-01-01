@@ -7,8 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Results do not change unless you use the new arguments.
+
 ### Added
-- **SAXS validation**: `debye_saxs` compared with FoXS and with measured data of four proteins (`docs/validation.md`, `benchmarks/SAXS`). The Debye sum agrees with FoXS. Fits to measured data need scaled volumes, and remain poor where the hydration shell matters.
+- **SAXS hydration shell**: give `debye_saxs` the `radii` of the atoms (`diff_biophys.saxs.RADII`) to add it. `shell_density` sets its density and can be fitted.
+- **SAXS volume scale**: `volume_scale` in `debye_saxs` multiplies all `volumes`, and can be fitted.
+- **`accessible_area`**: differentiable solvent-accessible surface area of each atom.
+- **SAXS validation**: `debye_saxs` compared with FoXS and with measured data of six proteins (`docs/validation.md`, `benchmarks/SAXS`). With a fitted shell and volume scale, its fits are close to those of FoXS.
 
 ## [0.3.1] - 2026-12-31
 

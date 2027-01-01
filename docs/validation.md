@@ -1,12 +1,12 @@
 # SAXS Validation
 
-This page compares `debye_saxs` with [FoXS](https://salilab.org/foxs) and with measured data of four proteins from [SASBDB](https://www.sasbdb.org/). The script, the FoXS output and the commands are in [`benchmarks/SAXS`](https://github.com/elkins-lab/diff-biophys/tree/main/benchmarks/SAXS).
+This page compares `debye_saxs` with [FoXS](https://salilab.org/foxs) and with measured data of six proteins from [SASBDB](https://www.sasbdb.org/). The script, the FoXS output and the commands are in [`benchmarks/SAXS`](https://github.com/elkins-lab/diff-biophys/tree/main/benchmarks/SAXS).
 
 **In short**
 
 - The Debye sum agrees with the exact calculation of FoXS to better than 1 part in 10 million.
-- With the default volumes, `debye_saxs` does not fit measured data well. Scale the volumes to the data, as FoXS and CRYSOL do.
-- With scaled volumes, the fit is close to that of FoXS for two of the four proteins, and worse for carbonic anhydrase 2. It is poor for serum albumin, because `diff-biophys` has no hydration shell.
+- With a hydration shell and two fitted solvent parameters, `debye_saxs` comes close to FoXS for all six proteins. Two of them were not used to design the shell, and FoXS fits both somewhat better.
+- With its default settings (no shell, unscaled volumes), it does not fit measured data well.
 
 ## The Debye sum
 
@@ -29,55 +29,81 @@ This is the Fourier transform of the Gaussian of Fraser *et al.* (1978). FoXS ha
 
 [Lytje and Pedersen (2025)](https://doi.org/10.1107/S160057672500562X) derived the term independently. They report that the code of CRYSOL and Pepsi-SAXS is free of the errors in the published formulas, and that the FoXS term deviates from the derived one.
 
-The correct Fourier transform does not guarantee a better fit. With the default volumes, the FoXS term fits all four data sets below better (χ² of 18.4, 12.8, 5.9 and 244). A narrower Gaussian displaces more solvent at high $q$, which partly makes up for volumes that are too small.
+The correct Fourier transform does not guarantee a better fit. With the default volumes, the FoXS term fits all six data sets below better (the script prints the values). A narrower Gaussian displaces more solvent at high $q$, which partly makes up for volumes that are too small.
 
 ## Measured data
 
 The score is the reduced χ² for $q \le 0.3$ 1/Å, after fitting a scale and a constant background. A value of 1 means that the difference is as large as the measurement error. Compare values only within a row, because the errors of the data sets differ a lot.
 
-- **Default**: `debye_saxs` with `VOLUMES`.
-- **Scaled**: all volumes multiplied by one factor, fitted between 0.86 and 1.16. The upper limit is that of FoXS, which allows 5% for the radius.
-- **FoXS**: version 2.26 with its default settings, which fit the volume and the hydration shell.
+- **Default**: `debye_saxs` with `VOLUMES`, and no hydration shell.
+- **Volumes**: with `volume_scale` fitted between 0.86 and 1.16. The upper limit is that of FoXS, which allows 5% for the radius.
+- **Volumes and shell**: with `shell_density` also fitted, between 0 and 0.06 e/Å³.
+- **FoXS**: from IMP 2.26, with its default ranges for the volume and the hydration shell, and with a fitted background.
 
-| Protein | Data | Default | Scaled | Factor | FoXS |
+The last two proteins were added after the code was final. They show how well the model works on proteins it was not adjusted to.
+
+| Protein | Data | Default | Volumes | Volumes and shell | FoXS |
 |---|---|--:|--:|--:|--:|
-| Ubiquitin | [SASDAQ2](https://www.sasbdb.org/data/SASDAQ2/) | 24.7 | 17.0 | 1.12 | 14.9 |
-| Lysozyme | [SASDPT4](https://www.sasbdb.org/data/SASDPT4/) | 50.0 | 9.1 | 1.07 | 12.1 |
-| Carbonic anhydrase 2 | [SASDFP8](https://www.sasbdb.org/data/SASDFP8/) | 12.3 | 2.6 | 1.11 | 1.0 |
-| Serum albumin | [SASDBT4](https://www.sasbdb.org/data/SASDBT4/) | 288 | 128 | 1.16 (limit) | 10.4 |
+| Ubiquitin | [SASDAQ2](https://www.sasbdb.org/data/SASDAQ2/) | 24.7 | 17.0 | **14.9** | 14.9 |
+| Lysozyme | [SASDPT4](https://www.sasbdb.org/data/SASDPT4/) | 50.0 | 9.1 | **8.9** | 12.1 |
+| Carbonic anhydrase 2 | [SASDFP8](https://www.sasbdb.org/data/SASDFP8/) | 12.3 | 2.6 | **1.0** | 1.0 |
+| Serum albumin | [SASDBT4](https://www.sasbdb.org/data/SASDBT4/) | 288 | 128 | **9.7** | 10.4 |
+| Ribonuclease A (not used for the design) | [SASDPP4](https://www.sasbdb.org/data/SASDPP4/) | 1754 | 1662 | **64.7** | 55.3 |
+| Xylanase (not used for the design) | [SASDPS4](https://www.sasbdb.org/data/SASDPS4/) | 113 | 39.6 | **13.1** | 9.3 |
 
-![Measured SAXS curves of four proteins with the fits of FoXS and diff-biophys, and the errors of both fits](images/saxs_validation.png)
+![Measured SAXS curves of six proteins with the fits of FoXS and diff-biophys, and the errors of both fits](images/saxs_validation.png)
 
-*Measured intensity (grey) with the fits of FoXS and of `debye_saxs` with scaled volumes. The lower panels show the error of each fit, averaged in steps of 0.01 1/Å. For ubiquitin, the errors above 0.28 1/Å are outside the panel.*
+*Measured intensity (grey) with the fits of FoXS and of `debye_saxs` with fitted volumes and shell. The lower panels show the error of each fit, averaged in steps of 0.01 1/Å.*
+
+### Fitted solvent
+
+| Protein | Volume scale | Shell density (e/Å³) |
+|---|--:|--:|
+| Ubiquitin | 0.86 (limit) | 0.047 |
+| Lysozyme | 1.05 | 0.002 |
+| Carbonic anhydrase 2 | 1.01 | 0.010 |
+| Serum albumin | 0.96 | 0.060 (limit) |
+| Ribonuclease A | 0.86 (limit) | 0.032 |
+| Xylanase | 0.96 | 0.011 |
+
+These values are not measurements of the solvent. Three of the six fits end at a limit, and the two parameters partly replace each other. The fit of FoXS to serum albumin also ends at the upper limit of its shell. The fitted parameters probably make up for other errors of the model, or for differences between the crystal and the solution.
 
 ### Right and wrong structures
-Each data set was also fitted with the other three structures, with the same freedom to scale the volumes.
+Each data set was also fitted with the other five structures, with the same freedom to fit the volumes and the shell.
 
 | Data | Right structure | Best wrong structure |
 |---|--:|--:|
-| Ubiquitin | 17.0 | 45 (lysozyme) |
-| Lysozyme | 9.1 | 3,030 (ubiquitin) |
-| Carbonic anhydrase 2 | 2.6 | 1,129 (lysozyme) |
-| Serum albumin | 128 | 16,383 (carbonic anhydrase 2) |
+| Ubiquitin | 14.9 | 45 (lysozyme) |
+| Lysozyme | 8.9 | 95 (ribonuclease A) |
+| Carbonic anhydrase 2 | 1.0 | 21 (xylanase) |
+| Serum albumin | 9.7 | 9,088 (carbonic anhydrase 2) |
+| Ribonuclease A | 64.7 | 913 (lysozyme) |
+| Xylanase | 13.1 | 268 (lysozyme) |
 
-The right structure always fits best. This is an easy test, because the four proteins differ in size. It does not show that the data can tell apart similar conformations.
+The right structure always fits best. This is an easy test, because the proteins differ in size and shape. It does not show that the data can tell apart similar conformations.
 
 ## What this means for refinement
 
-- **Fit the volume scale together with the coordinates**, or determine it first with the starting structure. Otherwise the coordinates change to make up for a wrong solvent term.
+- **Use the shell, and fit `volume_scale` and `shell_density`** together with the coordinates, or first with the starting structure. Otherwise the coordinates change to make up for a wrong solvent term.
 - **Include hydrogens**, either as atoms or added to the form factors of the heavy atoms. The volumes of Fraser assume them.
-- **Limit the range of $q$.** Even with scaled volumes, the error near the minimum of the curve reaches 16% for ubiquitin, 23% for carbonic anhydrase 2 and 36% for serum albumin, and 63% for ubiquitin at $q$ = 0.3 1/Å. Serum albumin has errors of 9% already at $q$ = 0.1 1/Å. Only lysozyme stays within 2% for $q$ > 0.01 1/Å.
-- **Check the final structure with FoXS or CRYSOL.** Both model the hydration shell.
+- **Keep both parameters within a physical range**, for example with the sigmoid below.
+- **Check the final structure with FoXS or CRYSOL.**
 
 ```python
+import jax
 import jax.numpy as jnp
-from diff_biophys.saxs.kernels import VOLUMES, debye_saxs
+from diff_biophys.saxs import RADII, VOLUMES, debye_saxs
 
 volumes = jnp.array([VOLUMES[e] for e in elements])
+radii = jnp.array([RADII[e] for e in elements])
 
 # q, form_factors, measured and sigma are JAX arrays
 def saxs_loss(params):
-    model = debye_saxs(params["coords"], q, form_factors, volumes=params["volume_scale"] * volumes)
+    model = debye_saxs(
+        params["coords"], q, form_factors, volumes=volumes, radii=radii,
+        volume_scale=0.86 + 0.30 * jax.nn.sigmoid(params["volume"]),
+        shell_density=0.06 * jax.nn.sigmoid(params["shell"]),
+    )
     design = jnp.stack([model, jnp.ones_like(model)], axis=1) / sigma[:, None]
     scale_and_background = jnp.linalg.lstsq(design, measured / sigma)[0]
     return jnp.mean((design @ scale_and_background - measured / sigma) ** 2)
@@ -85,7 +111,7 @@ def saxs_loss(params):
 
 ## Limits of this comparison
 
-- Four proteins are a small sample. They were chosen because the data were at hand, not at random.
+- Six proteins are a small sample, and only two of them were not used to design the shell. None was chosen at random.
 - CRYSOL was not run. [The validation of synth-saxs](https://github.com/elkins-lab/synth-saxs/blob/main/docs/validation.md) includes published CRYSOL fits for 11 proteins.
 - FoXS adds hydrogens to the form factors of the heavy atoms. `debye_saxs` used explicit hydrogens, placed by [hydride](https://hydride.biotite-python.org/).
 - The zinc ion of carbonic anhydrase 2 was left out for `debye_saxs`, and for FoXS in this fit as well.

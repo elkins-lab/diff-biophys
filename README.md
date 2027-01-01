@@ -64,7 +64,7 @@ rdc_loss(xyz).backward()
 | Module | Observables | Checked against |
 |---|---|---|
 | [`nmr`](https://elkins-lab.github.io/diff-biophys/api/nmr/) | RDCs and alignment tensors, ³J couplings (Karplus), ring-current shifts, approximate Cα shifts | Measured RDCs, `synth-nmr`, physical constants |
-| [`saxs`](https://elkins-lab.github.io/diff-biophys/api/saxs/) | Scattering curves (Debye), with excluded volume but no hydration shell | Analytical sphere, Guinier limit, [FoXS and measured data](https://elkins-lab.github.io/diff-biophys/validation/) |
+| [`saxs`](https://elkins-lab.github.io/diff-biophys/api/saxs/) | Scattering curves (Debye), with excluded volume and hydration shell | Analytical sphere, Guinier limit, [FoXS and measured data](https://elkins-lab.github.io/diff-biophys/validation/) |
 | [`geometry`](https://elkins-lab.github.io/diff-biophys/api/geometry/) | Torsions to coordinates (NeRF), superposition (Kabsch), radius of gyration | Round trips, finite differences |
 | [`cryo_em`](https://elkins-lab.github.io/diff-biophys/api/cd_and_cryoem/) | Fourier shell correlation | `synth-core` |
 | [`cd`](https://elkins-lab.github.io/diff-biophys/api/cd_and_cryoem/) | Circular dichroism: ⚠️ **experimental, spectra are not physical yet** | – |

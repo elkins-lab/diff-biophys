@@ -15,11 +15,13 @@ SASBDB = "https://www.sasbdb.org/media"
 DOWNLOADS = {
     "1UBQ.pdb": "https://files.rcsb.org/download/1UBQ.pdb",
     "1AKI.pdb": "https://files.rcsb.org/download/1AKI.pdb",
+    "7RSA.pdb": "https://files.rcsb.org/download/7RSA.pdb",
+    "2DFC.pdb": "https://files.rcsb.org/download/2DFC.pdb",
     "SASDFP8.pdb": f"{SASBDB}/pdb_file/SASDFP8_fit2_model1.pdb",
     "SASDBT4.pdb": f"{SASBDB}/pdb_file/SASDBT4_fit1_model1.pdb",
     **{
         f"{entry}.dat": f"{SASBDB}/intensities_files/{entry}.dat"
-        for entry in ("SASDAQ2", "SASDPT4", "SASDFP8", "SASDBT4")
+        for entry in ("SASDAQ2", "SASDPT4", "SASDFP8", "SASDBT4", "SASDPP4", "SASDPS4")
     },
 }
 
