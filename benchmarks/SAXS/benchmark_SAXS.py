@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare `debye_saxs` with FoXS and with measured SAXS data of four proteins.
+"""Compare `debye_saxs` with FoXS and with measured SAXS data of six proteins.
 
 Usage:
     pip install diff-biophys biotite hydride scipy matplotlib
@@ -22,9 +22,9 @@ jax.config.update("jax_enable_x64", True)
 import jax.numpy as jnp  # noqa: E402
 import numpy as np  # noqa: E402
 from scipy.interpolate import CubicSpline  # noqa: E402
-from scipy.optimize import minimize_scalar  # noqa: E402
+from scipy.optimize import minimize  # noqa: E402
 
-from diff_biophys.saxs.kernels import VOLUMES, debye_saxs  # noqa: E402
+from diff_biophys.saxs import RADII, VOLUMES, accessible_area, debye_saxs  # noqa: E402
 
 HERE = Path(__file__).parent
 # protein, structure, SASBDB entry, factor from the q unit of the file to 1/Angstrom
@@ -33,10 +33,14 @@ PROTEINS = [
     ("Lysozyme", "1AKI", "SASDPT4", 1.0),
     ("Carbonic anhydrase 2", "SASDFP8", "SASDFP8", 0.1),
     ("Serum albumin", "SASDBT4", "SASDBT4", 0.1),
+    # Not used to design the hydration shell
+    ("Ribonuclease A", "7RSA", "SASDPP4", 1.0),
+    ("Xylanase", "2DFC", "SASDPS4", 1.0),
 ]
 Q_MAX = 0.3
 Q_FIT = np.linspace(0, Q_MAX, 31)
-SCALE_RANGE = (0.86, 1.16)  # of the volumes: FoXS and CRYSOL also let the data adjust them
+VOLUME_RANGE = (0.86, 1.16)  # FoXS and CRYSOL also let the data adjust the volumes ...
+SHELL_RANGE = (0.0, 0.06)  # ... and the density of the shell (e/A^3)
 
 # International Tables for Crystallography C, table 6.1.1.4: a1-a4, b1-b4, c
 CROMER_MANN = {
@@ -62,7 +66,7 @@ def load_protein(path: Path) -> tuple[np.ndarray, np.ndarray]:
     atoms = pdb.PDBFile.read(path).get_structure(
         model=1, altloc="occupancy", extra_fields=["charge"]
     )
-    atoms = atoms[struc.filter_amino_acids(atoms) & (atoms.element != "H")]
+    atoms = atoms[struc.filter_amino_acids(atoms) & ~np.isin(atoms.element, ["H", "D"])]
     atoms.bonds = struc.connect_via_residue_names(atoms)
     atoms, _ = hydride.add_hydrogen(atoms)
     return np.round(atoms.coord.astype(float), 3), atoms.element  # as in a PDB file
@@ -83,48 +87,73 @@ def load_data(path: Path, q_factor: float) -> np.ndarray:
 
 
 def package_profile(
-    coords: np.ndarray, elements: np.ndarray, q: np.ndarray, scale: float = 1.0
+    coords: np.ndarray,
+    elements: np.ndarray,
+    q: np.ndarray,
+    volume_scale: float = 1.0,
+    shell_density: float = 0.0,
 ) -> np.ndarray:
     """I(q) from `debye_saxs`, one q at a time to limit memory."""
     f = jnp.array(np.stack([form_factor(e, q) for e in elements]))
-    volumes = jnp.array([VOLUMES[e] * scale for e in elements])
+    kernel = jax.jit(
+        lambda x, q_i, f_i, volumes, radii: debye_saxs(
+            x,
+            q_i,
+            f_i,
+            volumes,
+            volume_scale=volume_scale,
+            radii=radii,
+            shell_density=shell_density,
+        )
+    )
     x = jnp.array(coords)
-    kernel = jax.jit(lambda q_i, f_i: debye_saxs(x, q_i, f_i, volumes=volumes))
+    # The surface is calculated again for each q, so leave it out if it is not needed
+    v = jnp.array([VOLUMES[e] for e in elements])
+    r = jnp.array([RADII[e] for e in elements]) if shell_density > 0 else None
     return np.array(
-        [float(kernel(jnp.array(q[i : i + 1]), f[:, i : i + 1])[0]) for i in range(len(q))]
+        [float(kernel(x, jnp.array(q[i : i + 1]), f[:, i : i + 1], v, r)[0]) for i in range(len(q))]
     )
 
 
 class PairSums:
-    """Sums over pairs for each pair of elements, to try many volumes quickly.
+    """Sums over pairs for each pair of elements, to try many solvents quickly.
 
-    Used to search for the volume scale, for the wrong structures and for the solvent term of
+    Used to search for the best solvent, for the wrong structures and for the solvent term of
     FoXS (`width=16`). The other reported numbers come from `debye_saxs`.
     """
 
     def __init__(self, coords: np.ndarray, elements: np.ndarray, q: np.ndarray, bin_width=0.01):
-        groups = [coords[elements == e] for e in ELEMENTS]
+        area = np.asarray(
+            accessible_area(jnp.array(coords), jnp.array([RADII[e] for e in elements]))
+        )
+        groups = [(coords[elements == e], np.ones((elements == e).sum())) for e in ELEMENTS]
+        groups.append((coords[area > 0], area[area > 0]))  # the hydration shell
         n_bins = int(np.linalg.norm(np.ptp(coords, axis=0)) / bin_width) + 3
         sinc = np.sinc(q[:, None] * np.arange(n_bins) * bin_width / np.pi)
         self.q = q
-        self.sums = np.zeros((len(q), len(ELEMENTS), len(ELEMENTS)))
-        for i, a in enumerate(groups):
-            for j, b in enumerate(groups[i:], start=i):
+        self.sums = np.zeros((len(q), len(groups), len(groups)))
+        for i, (a, weights_a) in enumerate(groups):
+            for j, (b, weights_b) in enumerate(groups[i:], start=i):
                 histogram = np.zeros(n_bins)
                 for start in range(0, len(a), 500):
                     block = a[start : start + 500]
+                    weights = (weights_a[start : start + 500, None] * weights_b).ravel()
                     squared = (block**2).sum(1)[:, None] + (b**2).sum(1) - 2 * block @ b.T
                     position = np.sqrt(np.maximum(squared, 0)).ravel() / bin_width
                     index = position.astype(int)
-                    upper = position - index
-                    histogram += np.bincount(index, 1 - upper, minlength=n_bins)
+                    upper = weights * (position - index)
+                    histogram += np.bincount(index, weights - upper, minlength=n_bins)
                     histogram += np.bincount(index + 1, upper, minlength=n_bins)
                 self.sums[:, i, j] = self.sums[:, j, i] = sinc @ histogram
 
-    def profile(self, scale: float, width: float = 4.0) -> np.ndarray:
-        v = np.array([VOLUMES[e] * scale for e in ELEMENTS])[:, None]
+    def profile(
+        self, volume_scale: float = 1.0, shell_density: float = 0.0, width: float = 4.0
+    ) -> np.ndarray:
+        v = np.array([VOLUMES[e] * volume_scale for e in ELEMENTS])[:, None]
         f = np.array([form_factor(e, self.q) for e in ELEMENTS])
         f = f - 0.334 * v * np.exp(-(self.q**2) * v ** (2 / 3) / (width * np.pi))
+        water = (form_factor("O", self.q) + 2 * form_factor("H", self.q)) / 10
+        f = np.concatenate([f, [3.0 * shell_density * water]])
         return np.einsum("aq,qab,bq->q", f, self.sums, f)
 
 
@@ -135,21 +164,36 @@ def interpolate(q: np.ndarray, profile: np.ndarray, q_new: np.ndarray) -> np.nda
 def fit(data: np.ndarray, model: np.ndarray) -> tuple[float, np.ndarray]:
     """Reduced chi-square and fitted curve, after fitting a scale and a constant."""
     _, intensity, error = data.T
-    design = np.stack([model, np.ones_like(model)], axis=1)
-    coefficients = np.linalg.lstsq(design / error[:, None], intensity / error, rcond=None)[0]
-    fitted = design @ coefficients
+    weights = error**-2 / (error**-2).sum()
+    centred = model - weights @ model
+    slope = (weights @ (centred * intensity)) / (weights @ centred**2)
+    fitted = weights @ intensity + slope * centred
     return float((((fitted - intensity) / error) ** 2).sum() / (len(data) - 2)), fitted
 
 
-def fit_volumes(data: np.ndarray, pairs: PairSums) -> float:
-    """Volume scale with the lowest chi-square."""
-    return float(
-        minimize_scalar(
-            lambda s: fit(data, interpolate(pairs.q, pairs.profile(s), data[:, 0]))[0],
-            bounds=SCALE_RANGE,
-            method="bounded",
-        ).x
+def fit_solvent(data: np.ndarray, pairs: PairSums, with_shell: bool) -> tuple[float, float]:
+    """Volume scale and shell density with the lowest chi-square."""
+
+    def chi2(x: np.ndarray) -> float:
+        profile = pairs.profile(x[0], x[1] / 10 if with_shell else 0.0)
+        return fit(data, interpolate(pairs.q, profile, data[:, 0]))[0]
+
+    bounds = [VOLUME_RANGE, tuple(10 * x for x in SHELL_RANGE)]  # similar steps for both
+    starts = [(1.0, 0.1), (1.05, 0.3)]
+    best = min(
+        (
+            minimize(
+                chi2,
+                start,
+                method="Nelder-Mead",
+                bounds=bounds,
+                options={"xatol": 1e-3, "fatol": 1e-3},
+            )
+            for start in starts
+        ),
+        key=lambda result: result.fun,
     )
+    return float(best.x[0]), float(best.x[1] / 10) if with_shell else 0.0
 
 
 def compare_with_foxs_sum() -> None:
@@ -188,32 +232,37 @@ def main() -> None:
     structures = {s: load_protein(HERE / f"{s}.pdb") for _, s, _, _ in PROTEINS}
     pairs = {s: PairSums(*atoms, Q_FIT) for s, atoms in structures.items()}
     curves = []
-    print("\nReduced chi-square against measured data, q <= 0.3 1/A")
     print(
-        f"{'':30s}{'default':>9s}{'volumes':>9s}{'(scale)':>9s}{'FoXS':>8s}{'16 pi':>8s}   wrong structures, volumes fitted"
+        "\nReduced chi-square against measured data, q <= 0.3 1/A (fitted volume scale, shell density)"
     )
+    print(
+        f"{'':30s}{'default':>8s}{'volumes':>9s}{'':8s}{'+ shell':>8s}{'':16s}{'FoXS':>6s}{'16 pi':>7s}"
+    )
+    wrong_lines = []
     for name, structure, entry, q_factor in PROTEINS:
         data = load_data(HERE / f"{entry}.dat", q_factor)
-        scale = fit_volumes(data, pairs[structure])
+        volumes_only = fit_solvent(data, pairs[structure], with_shell=False)
+        both = fit_solvent(data, pairs[structure], with_shell=True)
         chi2, fitted = [], None
-        for s in (1.0, scale):
-            profile = package_profile(*structures[structure], Q_FIT, s)
+        for solvent in ((1.0, 0.0), volumes_only, both):
+            profile = package_profile(*structures[structure], Q_FIT, *solvent)
             value, fitted = fit(data, interpolate(Q_FIT, profile, data[:, 0]))
             chi2.append(value)
         q_foxs, i_foxs = np.loadtxt(HERE / "foxs" / f"{entry}_fit.tsv").T
         foxs, foxs_curve = fit(data, interpolate(q_foxs, i_foxs, data[:, 0]))
-        narrow, _ = fit(data, interpolate(Q_FIT, pairs[structure].profile(1.0, 16), data[:, 0]))
+        narrow, _ = fit(data, interpolate(Q_FIT, pairs[structure].profile(width=16), data[:, 0]))
+        print(
+            f"{name + ' ' + entry:30s}{chi2[0]:8.1f}{chi2[1]:9.1f} ({volumes_only[0]:.2f}) "
+            f"{chi2[2]:8.1f} ({both[0]:.2f}, {both[1]:.3f}) {foxs:6.1f}{narrow:7.1f}"
+        )
         wrong = []
         for other in pairs:
             if other != structure:
-                best = fit_volumes(data, pairs[other])
-                value, _ = fit(data, interpolate(Q_FIT, pairs[other].profile(best), data[:, 0]))
-                wrong.append(f"{other} {value:.0f}")
-        print(
-            f"{name + ' ' + entry:30s}{chi2[0]:9.1f}{chi2[1]:9.1f}{scale:9.2f}{foxs:8.1f}{narrow:8.1f}   "
-            + ", ".join(wrong)
-        )
-        curves.append((f"{name} ({entry})", data, fitted, foxs_curve, chi2[1], foxs))
+                profile = pairs[other].profile(*fit_solvent(data, pairs[other], with_shell=True))
+                wrong.append(f"{other} {fit(data, interpolate(Q_FIT, profile, data[:, 0]))[0]:.0f}")
+        wrong_lines.append(f"  {name:22s}{chi2[2]:6.1f}   wrong: {', '.join(wrong)}")
+        curves.append((f"{name} ({entry})", data, fitted, foxs_curve, chi2[2], foxs))
+    print("\nRight and wrong structures, volumes and shell fitted", *wrong_lines, sep="\n")
 
     if args.figure:
         draw(curves, args.figure)
@@ -227,12 +276,13 @@ def draw(curves: list, path: str) -> None:
 
     ink, muted, blue, orange = "#191919", "#666666", "#257de0", "#d9622b"
     plt.rcParams.update({"font.size": 9, "text.color": ink, "axes.labelcolor": ink})
-    fig = plt.figure(figsize=(8.6, 6.8), dpi=200, facecolor="white")
-    grid = fig.add_gridspec(4, 2, height_ratios=[3, 1.1, 3, 1.1], hspace=0.12, wspace=0.2)
+    fig = plt.figure(figsize=(8.6, 9.8), dpi=200, facecolor="white")
+    grid = fig.add_gridspec(len(curves) // 2, 2, hspace=0.25, wspace=0.2)
     for k, (title, data, ours, foxs, chi2, chi2_foxs) in enumerate(curves):
-        row, column = 2 * (k // 2), k % 2
-        top = fig.add_subplot(grid[row, column])
-        low = fig.add_subplot(grid[row + 1, column], sharex=top)
+        row, column = k // 2, k % 2
+        panel = grid[row, column].subgridspec(2, 1, height_ratios=[3, 1.1], hspace=0.12)
+        top = fig.add_subplot(panel[0])
+        low = fig.add_subplot(panel[1], sharex=top)
         q, intensity, error = data.T
         unit = ours[0]
         top.plot(q, intensity / unit, ".", color="#b8b8b8", ms=3, label="Measured", zorder=1)
@@ -270,24 +320,18 @@ def draw(curves: list, path: str) -> None:
         if column == 0:
             top.set_ylabel("Intensity (relative)")
             low.set_ylabel("Error (%)")
-        if row == 2:
+        if row == len(curves) // 2 - 1:
             low.set_xlabel("q (1/Å)")
         if k == 0:
             handles = top.get_legend_handles_labels()
-        if row == 0:
-            low.tick_params(labelbottom=False)
-            grid_position = low.get_position()
-            low.set_position(
-                [
-                    grid_position.x0,
-                    grid_position.y0 + 0.03,
-                    grid_position.width,
-                    grid_position.height,
-                ]
-            )
-            p = top.get_position()
-            top.set_position([p.x0, p.y0 + 0.03, p.width, p.height])
-    fig.legend(*handles, loc="upper center", ncol=3, frameon=False, markerscale=3)
+    fig.legend(
+        *handles,
+        loc="upper center",
+        bbox_to_anchor=(0.5, 0.94),
+        ncol=3,
+        frameon=False,
+        markerscale=3,
+    )
     fig.savefig(path, bbox_inches="tight")
     print(f"\nWrote {path}")
 

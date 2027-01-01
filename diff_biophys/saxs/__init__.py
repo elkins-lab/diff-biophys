@@ -1,1 +1,2 @@
-from .kernels import debye_saxs
+from .kernels import VOLUMES, debye_saxs
+from .shell import RADII, accessible_area

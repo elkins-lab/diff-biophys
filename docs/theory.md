@@ -192,10 +192,10 @@ $$
 F_{\mathrm{excluded}}(\mathbf{q}) = \sum_i v_i \exp\!\left(-\frac{v_i^{2/3} q^2}{4\pi}\right) e^{i\mathbf{q}\cdot\mathbf{r}_i}
 $$
 
-`debye_saxs` applies this excluded-volume term when `volumes` is given. It does not model the
-hydration shell ($\delta\rho = 0$), and it does not fit the excluded-volume scale or the shell
-contrast, as CRYSOL and FoXS do. Fit the scale yourself before you compare with measured data: see
-[SAXS Validation](validation.md).
+`debye_saxs` applies the excluded-volume term when `volumes` is given, and the hydration shell
+when `radii` is given. The shell term of each atom is proportional to its solvent-accessible
+area, and is placed at the centre of the atom, as in FoXS. Fit `volume_scale` and
+`shell_density` when you compare with measured data: see [SAXS Validation](validation.md).
 
 ### The Kratky Plot
 
