@@ -111,9 +111,9 @@ Questions, bug reports and pull requests are welcome. See [CONTRIBUTING.md](http
 @software{diff_biophys,
   author  = {Elkins, George},
   title   = {diff-biophys: Differentiable biophysics kernels for JAX},
-  year    = {2026},
+  year    = {2027},
   publisher = {Zenodo},
-  version = {v0.3.1},
+  version = {v0.4.0},
   doi     = {10.5281/zenodo.20673558},
   url     = {https://doi.org/10.5281/zenodo.20673558}
 }
