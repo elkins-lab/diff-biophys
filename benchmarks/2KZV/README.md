@@ -87,8 +87,8 @@ Uses `diff_biophys.nmr.chemical_shifts.predict_ca_shifts` against 91 measured CÎ
 | | CÎ± RMSD (ppm) |
 |---|---|
 | NMR model 1 (before) | 1.542 |
-| After refinement | ~1.43 |
-| Improvement | **~+0.11 ppm** |
+| After refinement | 1.328 |
+| Improvement | **+0.214 ppm** |
 
 ### Phase 2: RDC Refinement
 

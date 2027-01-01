@@ -113,8 +113,10 @@ def calculate_rdc(bond_vectors: jnp.ndarray, da: float, r: float) -> jnp.ndarray
         D = Da · [(3 cos²θ − 1) + (3/2) R sin²θ cos 2φ]
           = Da · [(3z² − 1) + (3/2) R (x² − y²)]
 
-    where ``Da`` is the axial component and ``R = (Axx − Ayy) / Azz`` is
-    the rhombicity (0 ≤ R ≤ 2/3).
+    where ``Da`` is the axial component and ``R = (2/3) (Axx − Ayy) / Azz`` is
+    the rhombicity (0 ≤ R ≤ 2/3), with the axes labelled so that
+    |Azz| ≥ |Ayy| ≥ |Axx|.  For a Saupe tensor S in its principal frame,
+    ``Da = d_max · Szz / 2``.
 
     Args:
         bond_vectors: (N, 3) unit vectors in the tensor's principal axis frame.
