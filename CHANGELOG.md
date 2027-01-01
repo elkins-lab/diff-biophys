@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **Tutorial notebooks**: several claimed results that they did not reach. All seven now compare their result with the known answer:
+  - 01 runs until the fit has converged.
+  - 02 shows one starting point from which gradients find the helix, and one from which they fail.
+  - 03 no longer interprets the experimental CD spectra. It checks the gradients instead.
+  - 04 and 05 use local data to get close to the target before the refinement.
+  - `diff_biophys_showcase` fits a measured SAXS curve of lysozyme.
+  - `structure_refinement` shows what the Fourier shell correlation does not see.
+- Karplus coefficients 6.98, −1.38 and 1.72 Hz are now credited to Wang & Bax (1996), not Vuister & Bax (1993).
+
+### Added
+- A weekly CI run of all tutorial notebooks that checks their results.
+
 ## [0.4.0] - 2027-01-01
 
 Results do not change unless you use the new arguments.

@@ -265,13 +265,14 @@ $$
 This empirical relation was derived by Karplus (1959) from valence-bond theory. The parameters
 $A$, $B$, $C$ depend on which three-bond pathway is being measured and on the electronegativity
 of substituents. For the backbone ${}^3J_{\mathrm{H_N H_\alpha}}$ coupling, which is the most
-frequently measured in protein NMR, **Vuister & Bax (1993)** calibrated:
+frequently measured in protein NMR, **Wang & Bax (1996)** calibrated:
 
 $$
 A = 6.98\,\text{Hz}, \quad B = -1.38\,\text{Hz}, \quad C = 1.72\,\text{Hz}
 $$
 
-using a database of proteins with known crystal structures.
+using NMR data and the crystal structure of ubiquitin. Vuister & Bax (1993) had found $A = 6.51$, $B = -1.76$, $C = 1.60$ Hz
+for staphylococcal nuclease.
 
 ### Connection to the Backbone Dihedral $\phi$
 
@@ -953,3 +954,7 @@ all peripheral atoms inward, globally collapsing the structure.
 
 17. **Dima, R.I., Thirumalai, D.** (2004). Asymmetry in the shapes of folded and
     denatured states of proteins. *J. Phys. Chem. B* **108**, 6564–6570.
+
+18. **Wang, A.C., Bax, A.** (1996). Determination of the backbone dihedral angles φ in
+    human ubiquitin from reparametrized empirical Karplus equations. *J. Am. Chem. Soc.*
+    **118**, 2483–2494.

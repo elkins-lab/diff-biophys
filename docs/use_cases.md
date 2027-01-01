@@ -494,13 +494,17 @@ that shows how much each atom shifts the predicted observable.  This turns abstr
 partial derivatives into a vivid, three-dimensional visualisation of physical
 sensitivity.
 
-The library ships three tutorial notebooks that build up progressively:
+The library ships seven tutorial notebooks that run in the browser:
 
 | Notebook | Topic | Key JAX concept |
 |----------|-------|-----------------|
-| `01_saxs_basics.ipynb` | Computing and fitting a SAXS curve | `jax.jit`, `jax.grad` |
-| `02_rdc_tensor.ipynb` | Fitting a Saupe tensor with SVD | Differentiable linear algebra |
-| `03_ensemble_reweighting.ipynb` | Ensemble weight optimisation | `jax.vmap`, `optax` |
+| [`01_hello_gradient_descent`](https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/01_hello_gradient_descent.ipynb) | Gradient descent, and fitting a Karplus curve | `jax.grad`, `jax.jit` |
+| [`02_nmr_fundamentals`](https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/02_nmr_fundamentals.ipynb) | Chemical shifts, J couplings and RDCs | `jax.grad`, `optax` |
+| [`03_cd_spectroscopy`](https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/03_cd_spectroscopy.ipynb) | Gradients of a spectrum, and how to check them (experimental) | `jax.grad` through complex linear algebra |
+| [`04_protein_folding_nerf`](https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/04_protein_folding_nerf.ipynb) | From NMR data to the structure of a helix | `optax`, search before gradients |
+| [`05_hybrid_refinement_pdb`](https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/05_hybrid_refinement_pdb.ipynb) | Refinement with unknown alignment, and overfitting | Differentiable tensor fit |
+| [`diff_biophys_showcase`](https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/diff_biophys_showcase.ipynb) | Fitting a measured SAXS curve | `jax.jacfwd` with SciPy |
+| [`structure_refinement`](https://colab.research.google.com/github/elkins-lab/diff-biophys/blob/main/examples/interactive_tutorials/structure_refinement.ipynb) | Cryo-EM maps and the Fourier shell correlation | A loss function and its blind spot |
 
 ### Code Sketch
 
