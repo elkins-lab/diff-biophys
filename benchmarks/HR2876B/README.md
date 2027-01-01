@@ -102,8 +102,8 @@ the actual NMR structure ever could — but those conformations are physically u
 
 This is the same reason that NMR structure calculation programs (X-PLOR/CNS, CYANA)
 always combine RDCs with NOE distance restraints and dihedral angle priors.
-See *"The Need for Structural Priors"* in the repository root `README.md` for the
-general discussion.
+See [The Need for Structural Priors](https://elkins-lab.github.io/diff-biophys/limitations/)
+for the general discussion.
 
 ### Loss scale normalization
 
