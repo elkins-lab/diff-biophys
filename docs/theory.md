@@ -194,8 +194,8 @@ $$
 
 `debye_saxs` applies this excluded-volume term when `volumes` is given. It does not model the
 hydration shell ($\delta\rho = 0$), and it does not fit the excluded-volume scale or the shell
-contrast, as CRYSOL and FoXS do. Expect differences from those programs at low $q$, where the
-shell matters most.
+contrast, as CRYSOL and FoXS do. Fit the scale yourself before you compare with measured data: see
+[SAXS Validation](validation.md).
 
 ### The Kratky Plot
 

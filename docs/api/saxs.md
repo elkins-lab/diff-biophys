@@ -20,6 +20,8 @@ inter-atomic distance, and $f_i(q)$ are atomic form factors.
 **Excluded-volume correction** (Fraser et al. 1978): each atom displaces
 bulk solvent, so the correction subtracts a solvent term scaled by the
 excluded volume of that atom.  The hydration shell is not modelled.
+Scale the volumes to your data: with the default values, the fit to measured
+curves is poor ([SAXS Validation](../validation.md)).
 
 **Gradient meaning:** $\partial I(q) / \partial \mathbf{r}_i$ reveals which
 atom, if displaced, would most change the scattering intensity at

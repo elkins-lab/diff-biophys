@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **SAXS validation**: `debye_saxs` compared with FoXS and with measured data of four proteins (`docs/validation.md`, `benchmarks/SAXS`). The Debye sum agrees with FoXS. Fits to measured data need scaled volumes, and remain poor where the hydration shell matters.
+
 ## [0.3.1] - 2026-12-31
 
 Cα shift predictions change only for residues with φ or ψ near ±180°.

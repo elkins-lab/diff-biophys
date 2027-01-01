@@ -21,6 +21,7 @@ nav:
   - Concepts & Context: concepts.md
   - Use Cases: use_cases.md
   - Limits of Refinement: limitations.md
+  - SAXS Validation: validation.md
   - Core Theory: theory.md
   - API Reference:
       - Geometry: api/geometry.md
