@@ -8,6 +8,7 @@ import jax.numpy as jnp
 import numpy as np
 from jax import jit
 
+from diff_biophys._numerics import index_by_residue_id, safe_sqrt
 from diff_biophys.nmr.constants import D_MAX_NH
 
 
@@ -89,9 +90,9 @@ def calculate_q_factor(calculated_rdcs: jnp.ndarray, experimental_rdcs: jnp.ndar
     diff_sq = jnp.sum((calculated_rdcs - experimental_rdcs) ** 2)
     exp_sq = jnp.sum(experimental_rdcs**2)
 
-    # Robust Q-factor calculation to avoid NaN gradients at zero experimental RDCs.
-    # We use a safe denominator for the division and then mask the result.
-    q = jnp.sqrt(diff_sq / jnp.maximum(exp_sq, 1e-10))
+    # Avoid NaN gradients at zero experimental RDCs (safe denominator, then a mask)
+    # and at a perfect fit (safe_sqrt).
+    q = safe_sqrt(diff_sq / jnp.maximum(exp_sq, 1e-10))
     return jnp.where(exp_sq > 0.0, q, 0.0)
 
 
@@ -234,7 +235,7 @@ def make_rdc_refinement_fns(
 
     Raises:
         ValueError: If no residues overlap between ``exp_res_ids`` and
-            ``struct_res_ids``.
+            ``struct_res_ids``, or ``struct_res_ids`` contains duplicates.
 
     Example::
 
@@ -254,7 +255,7 @@ def make_rdc_refinement_fns(
                 tensor = make_tensor_fn(build(*params))
             params = adam_step(total_loss, params, tensor)
     """
-    res_id_to_idx = {int(rid): i for i, rid in enumerate(struct_res_ids)}
+    res_id_to_idx = index_by_residue_id(struct_res_ids)
 
     matched_struct_idx: list[int] = []
     matched_rdcs: list[float] = []

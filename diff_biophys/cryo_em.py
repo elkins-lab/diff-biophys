@@ -65,11 +65,13 @@ def compute_fsc(
         sum_p1 = jnp.sum(jnp.where(mask, p1_sorted, 0.0))
         sum_p2 = jnp.sum(jnp.where(mask, p2_sorted, 0.0))
 
-        num = sum_cross
-        den = jnp.sqrt(sum_p1 * sum_p2)
-
-        # Avoid division by zero
-        val = jnp.where(den > 0, num / den, 0.0)
+        # Avoid division by zero, in the gradient too: an empty shell gives 0.
+        # Taking each root separately keeps the product from overflowing float32.
+        has_power = (sum_p1 > 0) & (sum_p2 > 0)
+        den = jnp.sqrt(jnp.where(has_power, sum_p1, 1.0)) * jnp.sqrt(
+            jnp.where(has_power, sum_p2, 1.0)
+        )
+        val = jnp.where(has_power, sum_cross / den, 0.0)
         # Clamp to [-1, 1]
         val = jnp.clip(val, -1.0, 1.0)
         freq = (bin_start + bin_end) / 2.0

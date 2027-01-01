@@ -6,6 +6,8 @@ import jax.numpy as jnp
 import numpy as np
 from jax import jit
 
+from diff_biophys._numerics import index_by_residue_id, safe_sqrt
+
 # Baseline Random Coil Shifts (Wishart et al. 1995, J. Biomol. NMR 5, 67–81)
 # Cα chemical shifts in ppm (referenced to DSS)
 RANDOM_COIL_CA = {
@@ -137,9 +139,9 @@ def make_ca_shift_loss(
 
     Raises:
         ValueError: If no residues overlap between the experimental and
-            structure datasets.
+            structure datasets, or ``struct_res_ids`` contains duplicates.
     """
-    res_id_to_idx = {int(rid): i for i, rid in enumerate(struct_res_ids)}
+    res_id_to_idx = index_by_residue_id(struct_res_ids)
 
     matched_struct_idx: list[int] = []
     matched_exp: list[float] = []
@@ -175,6 +177,6 @@ def make_ca_shift_loss(
             jnp.ndarray: Scalar RMSD in ppm.
         """
         pred = predict_ca_shifts(phi[idx_jax], psi[idx_jax], rc_jax)
-        return jnp.sqrt(jnp.mean((pred - exp_jax) ** 2))
+        return safe_sqrt(jnp.mean((pred - exp_jax) ** 2))
 
     return loss_fn, n_matched
